@@ -58,5 +58,16 @@ code yourself), then in the run choose **Re-run failed jobs** and approve the en
 If the job failed *after* pushing to NuGet (for example while publishing the release), re-running is safe:
 the push uses `--skip-duplicate` and the script signs only what is not already signed with our certificate.
 
+## If the signing job waits and then fails with "La firma de ... no se hizo en 15 minutos"
+
+The local signing service did not finish the request in time. Every minute the job log says why: the
+scheduled task "Horizun Servicio de Firma" is not running, SimplySign Desktop looks disconnected (with the
+time of the service's notice, so an old notice is easy to spot), or the service is running and still busy.
+After `-EsperaFirmaMinutos` (15 by default) the script tries to withdraw its request from the queue and
+fails; the message gives the request id and says whether it was withdrawn. Nothing is uploaded or
+published in that run. Start the task (`Start-ScheduledTask -TaskName 'Horizun Servicio de Firma'`; if it
+keeps stopping, check its last result in Task Scheduler) or reconnect SimplySign, then choose
+**Re-run failed jobs**.
+
 El runner no ejecuta signtool directamente: solicita la firma al servicio local por cola y verifica Authenticode y el sello Certum antes de publicar.
 
