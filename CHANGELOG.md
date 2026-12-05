@@ -6,6 +6,32 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.6.3] - 2026-12-04
+
+There is no public 1.6.2: that number was used by an internal build, so this release skips it to keep
+every version number tied to one package.
+
+A security update to a dependency, and a better package page. The server's own code is the same as 1.6.1.
+
+### Security
+
+- MPXJ.Net updated from 16.1.0 to 16.11.0. 16.1.0 is affected by
+  [GHSA-5vvx-3h34-f3gj](https://github.com/advisories/GHSA-5vvx-3h34-f3gj) (high: XML external entity in the
+  Merlin reader) and [GHSA-7952-gx68-cjqr](https://github.com/advisories/GHSA-7952-gx68-cjqr) (moderate: path
+  traversal in the Primavera P3 PRX and SureTrak STX readers). Both are reached by opening a crafted file of
+  those formats. Update with `dotnet tool update -g HorizunMsProjectMcp`.
+
+### Changed
+
+- The NuGet package now has the Horizun icon, the project site (horizunhub.com), a clearer description,
+  more tags, release notes and its own README (`packaging/nuget/README.md`) with absolute links: what it
+  does, a three-step install, example requests, requirements, and what leaves your PC.
+- The README (English and Spanish) opens with the same install steps, example requests, requirements
+  and a security section, and its comparison table no longer makes claims about other servers that we
+  cannot show.
+- `packaging-test.py` checks the NuGet README carries the registry marker and only absolute links, and
+  that the icon is packed.
+
 ## [1.6.1] - 2026-10-19
 
 ### Changed
