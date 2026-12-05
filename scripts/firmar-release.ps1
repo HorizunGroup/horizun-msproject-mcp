@@ -36,7 +36,9 @@ param(
     [switch] $Prueba,
     [switch] $ExigirScripts,
     [string] $Thumbprint = 'D19F95C700EFEB78F03B6A2F9F6FBF87BF9BF8FA',
-    [string] $SignTool = 'C:\Program Files (x86)\Windows Kits\10\bin\10.0.22621.0\x64\signtool.exe'
+    [string] $SignTool = 'C:\Program Files (x86)\Windows Kits\10\bin\10.0.22621.0\x64\signtool.exe',
+    # How long to wait for the local signing service to sign one file before failing with the reason.
+    [int] $EsperaFirmaMinutos = 15
 )
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
@@ -92,7 +94,33 @@ function Invoke-Sign([string] $Path) {
     $pending = Join-Path $base "pendiente\$id.json"
     $done = Join-Path $base "hecho\$id.json"
     @{ tipo = 'firmar'; archivos = @($Path.Replace('\', '/')) } | ConvertTo-Json -Depth 3 | Set-Content -LiteralPath $pending -Encoding utf8
-    while (-not (Test-Path -LiteralPath $done)) { Start-Sleep -Seconds 5 }
+    # The queue is served by the scheduled task "Horizun Servicio de Firma", which starts only at logon.
+    # On 2026-12-04 it had exited the day before and this loop waited 46 minutes without a word. Now it
+    # says what it is waiting for every minute and gives up after -EsperaFirmaMinutos.
+    $task = 'Horizun Servicio de Firma'
+    $flag = Join-Path $base 'SIMPLYSIGN_DESCONECTADO.txt'
+    $started = Get-Date
+    $lastReport = $started
+    while (-not (Test-Path -LiteralPath $done)) {
+        $elapsed = (Get-Date) - $started
+        $state = try { (Get-ScheduledTask -TaskName $task -ErrorAction Stop).State.ToString() } catch { 'no existe' }
+        $reason = if ($state -ne 'Running') {
+            "la tarea programada '$task' no esta corriendo (estado: $state). Arrancala con: Start-ScheduledTask -TaskName '$task'"
+        } elseif (Test-Path -LiteralPath $flag) {
+            'SimplySign Desktop esta desconectado: conectalo con el codigo del celular'
+        } else {
+            'el servicio de firma esta corriendo y aun no la toma'
+        }
+        if ($elapsed.TotalMinutes -ge $EsperaFirmaMinutos) {
+            Remove-Item -LiteralPath $pending -ErrorAction SilentlyContinue
+            throw "La firma de $Path no se hizo en $EsperaFirmaMinutos minutos: $reason. Se retiro la solicitud de la cola; nada se subio ni se publico. Arregla eso y vuelve a correr el job."
+        }
+        if (((Get-Date) - $lastReport).TotalSeconds -ge 60) {
+            Write-Host ("Esperando la firma de {0} ({1:N0} min): {2}" -f (Split-Path $Path -Leaf), $elapsed.TotalMinutes, $reason)
+            $lastReport = Get-Date
+        }
+        Start-Sleep -Seconds 5
+    }
     $result = Get-Content -LiteralPath $done -Raw | ConvertFrom-Json
     if (-not $result.ok) { throw "Fallo la firma local de ${Path}: $($result.detalle | ConvertTo-Json -Compress -Depth 4)" }
 }
