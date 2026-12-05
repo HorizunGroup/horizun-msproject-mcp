@@ -35,7 +35,7 @@
     <RepositoryUrl>https://github.com/HorizunGroup/horizun-msproject-mcp</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
-    <PackageReleaseNotes>1.6.3. Security: MPXJ.Net updated from 16.1.0 to 16.11.0, which fixes GHSA-5vvx-3h34-f3gj (high, XML external entity in the Merlin reader) and GHSA-7952-gx68-cjqr (moderate, path traversal in the P3 PRX and SureTrak STX readers). The server's own code is the same as 1.6.1. Also new: the Horizun icon, a README written for NuGet (a three-step install, example requests, requirements, and what leaves your PC), and the project site. Full history: https://github.com/HorizunGroup/horizun-msproject-mcp/blob/main/CHANGELOG.md</PackageReleaseNotes>
+    <PackageReleaseNotes>1.6.3 (1.6.2 was not published). Security: MPXJ.Net updated from 16.1.0 to 16.11.0, which fixes GHSA-5vvx-3h34-f3gj (high, XML external entity in the Merlin reader) and GHSA-7952-gx68-cjqr (moderate, path traversal in the P3 PRX and SureTrak STX readers). The server's own code is the same as 1.6.1. Also new: the Horizun icon, a README written for NuGet (a three-step install, example requests, requirements, and what leaves your PC), and a link to the project site. Full history: https://github.com/HorizunGroup/horizun-msproject-mcp/blob/main/CHANGELOG.md</PackageReleaseNotes>
   </PropertyGroup>
 
   <ItemGroup>
@@ -44,7 +44,7 @@
          MCP registry ownership marker, which the registry looks for inside the published package. -->
     <None Include="../../packaging/nuget/README.md" Pack="true" PackagePath="/" />
     <None Include="../../packaging/nuget/icon.png" Pack="true" PackagePath="/" />
-    <!-- MPXJ.Net and IKVM are LGPL-2.1-or-later and, because this packs as a
+    <!-- MPXJ.Net is LGPL-2.1-or-later and IKVM is zlib-licensed and, because this packs as a
          .NET tool, their assemblies are redistributed inside the package. The
          attribution has to travel with the artefact that carries them, not just
          sit in the repository. -->

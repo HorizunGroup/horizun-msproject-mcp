@@ -70,7 +70,8 @@ Full per-client instructions, including the plugin route and uninstall, are in
   schedule into the chat.
 - **File access**: the server reads and writes the files the client names, with the permissions of
   your account. It does not search your disk on its own. An agent asked to "open the schedule" can
-  open any file you could.
+  open any file you could. Besides the files you name, it writes temporary copies in your temp folder
+  and a `.hzpmo.json` history file next to the schedule.
 - **Microsoft Project**: on Windows, the server drives Project through COM under your account. If
   Project is not running, it starts a hidden instance and quits it when done. If you already have
   Project open, it works beside your documents and never closes them.
@@ -88,11 +89,11 @@ Full per-client instructions, including the plugin route and uninstall, are in
 
 | | |
 |---|---|
-| **No prerequisites** | A single .NET tool. No JVM, no Microsoft Project licence, no paid driver. The Microsoft Project MCP servers we tested needed at least one of those. |
-| **Microsoft Project's dates** | Where Project is installed, Project itself calculates every date this server reports. On seven real schedules (8,823 tasks), recalculations and edits made through it matched Project on every task, to the minute. [How.](#dates-microsoft-projects-own) |
+| **Only .NET 8** | A single .NET tool. No JVM, no Microsoft Project licence, no paid driver. The other Microsoft Project MCP servers we reviewed need at least one of those ([our review](BENCHMARK-MCP-MSPROJECT.md)). |
+| **Microsoft Project's dates** | Where Project is installed, Project itself calculates every date this server reports. On seven real schedules (8,823 tasks), its recalculations matched Project on every task, to the minute. [How.](#dates-microsoft-projects-own) |
 | **Verified writes** | Microsoft Project silently ignores some writes: auto-scheduled dates, hard constraints, summary rollups, calculated costs. Nothing here is reported as applied until it has been read back from the model and matched. |
-| **DCMA 14-point assessment** | The common standard for judging whether a schedule can be run on. Check 12 injects a 600-day delay and measures what moves. |
-| **Recovers missing logic** | A schedule laid out correctly on the bar chart but never linked is a common defect. The dates already state the order: this reads it back, checks the same order holds across every repetition, and proposes the missing links. |
+| **DCMA 14-point assessment** | The usual standard for judging whether a schedule is sound enough to manage the job. Check 12 injects a 600-day delay and measures what moves. |
+| **Recovers missing logic** | A schedule laid out correctly on the bar chart but never linked is a common defect. The dates already state the order: the server reads it, checks it repeats the same way in every unit (floor, apartment), and proposes the missing links. |
 | **Measured recovery options** | Recovery options are applied to a copy of the schedule, rescheduled, and reported with the finish date they actually produce. An option that recovers nothing says so. |
 | **Learns from past projects** | Point it at finished schedules and it reports what each activity really took and what usually precedes it, then drafts a new schedule from that. |
 | **BIM bridge** | Tie schedule tasks to model elements by code, turn measured quantities into duration proposals, and produce the per-element dates that drive 4D in Navisworks and progress dashboards in Power BI. |

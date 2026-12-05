@@ -29,7 +29,7 @@ Hecho por [Horizun Group](https://horizunhub.com/ia/). Licencia MIT. *[English](
 
 | Cliente | Qué hacer |
 |---|---|
-| **Claude Desktop** | Descarga el `.mcpb` de [Releases](https://github.com/HorizunGroup/horizun-msproject-mcp/releases/latest) y arrástralo a **Configuración → Extensiones**. Instala el servidor solo, así que puedes saltarte el paso 2. |
+| **Claude Desktop** | Descarga el `.mcpb` de [Releases](https://github.com/HorizunGroup/horizun-msproject-mcp/releases/latest) y arrástralo a **Configuración → Extensiones**. La extensión instala el servidor, así que puedes saltarte el paso 2. |
 | **Claude Code** | `claude mcp add horizun-msproject-mcp -- horizun-msproject-mcp` |
 | **Codex** | `codex mcp add horizun-msproject-mcp -- horizun-msproject-mcp` |
 | **ChatGPT** | Necesita un puente HTTPS delante del servidor stdio. [Cómo, y qué considerar antes.](docs/INSTALL.md#chatgpt) |
@@ -53,7 +53,7 @@ Las instrucciones completas por cliente, con la ruta de plugin y cómo desinstal
 | | |
 |---|---|
 | **Sistema operativo** | Windows, macOS o Linux. |
-| **Runtime** | SDK de .NET 8. Sin Java: MPXJ está compilado a .NET con IKVM. |
+| **Entorno de ejecución** | SDK de .NET 8. Sin Java: MPXJ está compilado a .NET con IKVM. |
 | **Microsoft Project** | Opcional. Sin él, la lectura, el análisis, el DCMA y el valor ganado usan las fechas que ya trae el archivo, y un motor propio reprograma cuando se lo pides ([sus límites](#sin-microsoft-project)). Con Project de escritorio instalado en Windows, el propio Project calcula las fechas y el servidor puede guardar `.mpp` nativo. |
 | **Formatos** | Ver [Formatos](#formatos). |
 
@@ -62,11 +62,12 @@ Las instrucciones completas por cliente, con la ruta de plugin y cómo desinstal
 - **El servidor no hace llamadas de red ni tiene telemetría.** Corre como proceso hijo de tu cliente
   MCP por stdio. No abre ningún puerto ni escucha conexiones.
 - **Tu cliente de IA sí ve los resultados.** Lo que devuelve el servidor (nombres de tareas, fechas,
-  costos) llega al cliente, y el cliente lo envía a su proveedor del modelo. Es como pegar el
+  costos) llega al cliente, y el cliente lo envía al proveedor del modelo. Es como pegar el
   cronograma en el chat.
-- **Acceso a archivos**: el servidor lee y escribe los archivos que el cliente le nombra, con los
+- **Acceso a archivos**: el servidor lee y escribe los archivos que el cliente le indica, con los
   permisos de tu cuenta. No recorre tu disco por su cuenta. Un agente al que le pidas «abre el
-  cronograma» puede abrir cualquier archivo que tú puedas abrir.
+  cronograma» puede abrir cualquier archivo que tú puedas abrir. Además de esos archivos, escribe
+  copias temporales en tu carpeta temporal y un historial `.hzpmo.json` junto al cronograma.
 - **Microsoft Project**: en Windows, el servidor maneja Project por COM con tu cuenta. Si Project no
   está abierto, arranca una instancia oculta y la cierra al terminar. Si ya tienes Project abierto,
   trabaja al lado de tus documentos y nunca los cierra.
@@ -84,11 +85,11 @@ Las instrucciones completas por cliente, con la ruta de plugin y cómo desinstal
 
 | | |
 |---|---|
-| **Sin requisitos previos** | Una sola herramienta .NET. Sin JVM, sin licencia de Microsoft Project, sin driver de pago. Los servidores MCP de Microsoft Project que probamos necesitaban al menos uno de esos. |
-| **Las fechas de Microsoft Project** | Donde Project está instalado, el propio Project calcula cada fecha que reporta este servidor. En siete cronogramas reales (8.823 tareas), los recálculos y las ediciones hechas con él coincidieron con Project en todas las tareas, al minuto. [Cómo.](#las-fechas-las-de-microsoft-project) |
-| **Escrituras verificadas** | Microsoft Project ignora en silencio algunas escrituras: fechas automáticas, restricciones duras, resúmenes, costos calculados. Aquí nada se reporta como aplicado hasta que se vuelve a leer del modelo y coincide. |
-| **Evaluación DCMA de 14 puntos** | El estándar habitual para juzgar si un cronograma sirve para trabajar. El chequeo 12 inyecta un atraso de 600 días y mide qué se mueve. |
-| **Recupera la lógica que falta** | Un cronograma bien dibujado en el Gantt pero nunca vinculado es un defecto común. Las fechas ya dicen el orden: este lo lee, comprueba que se repite igual en cada unidad y propone los vínculos que faltan. |
+| **Solo .NET 8** | Una sola herramienta .NET. Sin JVM, sin licencia de Microsoft Project, sin driver de pago. Los otros servidores MCP de Microsoft Project que revisamos necesitan al menos uno de esos ([nuestra revisión](BENCHMARK-MCP-MSPROJECT.md)). |
+| **Las fechas de Microsoft Project** | Donde Project está instalado, el propio Project calcula cada fecha que reporta este servidor. En siete cronogramas reales (8.823 tareas), sus recálculos coincidieron con Project en todas las tareas, al minuto. [Cómo.](#las-fechas-las-de-microsoft-project) |
+| **Escrituras verificadas** | Microsoft Project ignora en silencio algunas escrituras: fechas automáticas, restricciones duras, totales de las tareas de resumen, costos calculados. Aquí nada se reporta como aplicado hasta que se vuelve a leer del modelo y coincide. |
+| **Evaluación DCMA de 14 puntos** | El estándar habitual para juzgar si un cronograma es lo bastante sólido para gestionar la obra. El chequeo 12 inyecta un atraso de 600 días y mide qué se mueve. |
+| **Recupera la lógica que falta** | Un cronograma bien dibujado en el Gantt pero nunca vinculado es un defecto común. Las fechas ya dicen el orden: el servidor lo lee, comprueba que se repite igual en cada unidad (piso, apartamento) y propone los vínculos que faltan. |
 | **Opciones de recuperación medidas** | Cada opción se aplica a una copia del cronograma, se reprograma y se reporta con la fecha de fin que de verdad produce. Si una opción no recupera nada, lo dice. |
 | **Aprende de proyectos pasados** | Dale cronogramas terminados y te dice cuánto duró de verdad cada actividad y qué la suele preceder, y con eso arma un cronograma nuevo. |
 | **Puente BIM** | Vincula tareas con elementos del modelo por código, convierte cantidades medidas en propuestas de duración y produce las fechas por elemento que mueven el 4D en Navisworks y los tableros de avance en Power BI. |

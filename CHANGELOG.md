@@ -8,8 +8,7 @@ All notable changes to this project are documented here. The format follows
 
 ## [1.6.3] - 2026-12-04
 
-There is no public 1.6.2: that number was used by an internal build, so this release skips it to keep
-every version number tied to one package.
+There is no 1.6.2: that version was not published.
 
 A security update to a dependency, and a better package page. The server's own code is the same as 1.6.1.
 
@@ -27,8 +26,8 @@ A security update to a dependency, and a better package page. The server's own c
   more tags, release notes and its own README (`packaging/nuget/README.md`) with absolute links: what it
   does, a three-step install, example requests, requirements, and what leaves your PC.
 - The README (English and Spanish) opens with the same install steps, example requests, requirements
-  and a security section, and its comparison table no longer makes claims about other servers that we
-  cannot show.
+  and a security section. Its comparison table links the review of other servers it is based on
+  (`BENCHMARK-MCP-MSPROJECT.md`) and no longer claims edits were measured on all seven schedules.
 - `packaging-test.py` checks the NuGet README carries the registry marker and only absolute links, and
   that the icon is packed.
 
