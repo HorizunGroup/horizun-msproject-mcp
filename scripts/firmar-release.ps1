@@ -94,29 +94,38 @@ function Invoke-Sign([string] $Path) {
     $pending = Join-Path $base "pendiente\$id.json"
     $done = Join-Path $base "hecho\$id.json"
     @{ tipo = 'firmar'; archivos = @($Path.Replace('\', '/')) } | ConvertTo-Json -Depth 3 | Set-Content -LiteralPath $pending -Encoding utf8
-    # The queue is served by the scheduled task "Horizun Servicio de Firma", which starts only at logon.
-    # On 2026-12-04 it had exited the day before and this loop waited 46 minutes without a word. Now it
-    # says what it is waiting for every minute and gives up after -EsperaFirmaMinutos.
+    # The queue is served by the scheduled task "Horizun Servicio de Firma". On 2026-12-04 it was not running
+    # and this loop waited 46 minutes without a word. Now it says every minute why it is still waiting and
+    # gives up after -EsperaFirmaMinutos.
     $task = 'Horizun Servicio de Firma'
     $flag = Join-Path $base 'SIMPLYSIGN_DESCONECTADO.txt'
     $started = Get-Date
     $lastReport = $started
     while (-not (Test-Path -LiteralPath $done)) {
         $elapsed = (Get-Date) - $started
-        $state = try { (Get-ScheduledTask -TaskName $task -ErrorAction Stop).State.ToString() } catch { 'no existe' }
+        $state = try { (Get-ScheduledTask -TaskName $task -ErrorAction Stop).State.ToString() } catch { "no se pudo leer: $($_.Exception.Message)" }
         $reason = if ($state -ne 'Running') {
-            "la tarea programada '$task' no esta corriendo (estado: $state). Arrancala con: Start-ScheduledTask -TaskName '$task'"
+            "la tarea programada '$task' no esta corriendo (estado: $state). Arrancala con: Start-ScheduledTask -TaskName '$task' y, si se vuelve a caer, revisa su ultimo resultado en el Programador de tareas"
         } elseif (Test-Path -LiteralPath $flag) {
-            'SimplySign Desktop esta desconectado: conectalo con el codigo del celular'
+            $since = (Get-Item -LiteralPath $flag).LastWriteTime.ToString('yyyy-MM-dd HH:mm')
+            "SimplySign Desktop parece desconectado (aviso del servicio escrito el $since): conectalo con el codigo del celular"
         } else {
-            'el servicio de firma esta corriendo y aun no la toma'
+            'el servicio de firma esta corriendo y no ha terminado esta solicitud (puede estar firmando otra o esta)'
         }
         if ($elapsed.TotalMinutes -ge $EsperaFirmaMinutos) {
-            Remove-Item -LiteralPath $pending -ErrorAction SilentlyContinue
-            throw "La firma de $Path no se hizo en $EsperaFirmaMinutos minutos: $reason. Se retiro la solicitud de la cola; nada se subio ni se publico. Arregla eso y vuelve a correr el job."
+            if (Test-Path -LiteralPath $done) { break }
+            $withdrawn = $false
+            try { Remove-Item -LiteralPath $pending -ErrorAction Stop; $withdrawn = $true } catch { }
+            if (Test-Path -LiteralPath $done) { break }
+            $queueNote = if ($withdrawn) {
+                "Se retiro la solicitud $id de la cola."
+            } else {
+                "No se pudo retirar la solicitud ${id}: el servicio pudo haberla tomado; revisa hecho\$id.json."
+            }
+            throw "La firma de $Path no se hizo en $EsperaFirmaMinutos minutos: $reason. $queueNote En esta corrida no se subio ni se publico nada. Arregla eso y vuelve a correr el job."
         }
         if (((Get-Date) - $lastReport).TotalSeconds -ge 60) {
-            Write-Host ("Esperando la firma de {0} ({1:N0} min): {2}" -f (Split-Path $Path -Leaf), $elapsed.TotalMinutes, $reason)
+            Write-Host ("Esperando la firma de {0} ({1:N0} min, solicitud {2}): {3}" -f (Split-Path $Path -Leaf), $elapsed.TotalMinutes, $id, $reason)
             $lastReport = Get-Date
         }
         Start-Sleep -Seconds 5

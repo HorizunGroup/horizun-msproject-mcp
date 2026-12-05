@@ -60,13 +60,14 @@ the push uses `--skip-duplicate` and the script signs only what is not already s
 
 ## If the signing job waits and then fails with "La firma de ... no se hizo en 15 minutos"
 
-The local signing service did not take the request. Every minute the job log says why: the scheduled task
-"Horizun Servicio de Firma" is not running (it starts only at logon, so it stays down after it exits), or
-SimplySign Desktop is disconnected. After `-EsperaFirmaMinutos` (15 by default) the script withdraws its
-request from the queue and fails; nothing was uploaded or published. Start the task
-(`Start-ScheduledTask -TaskName 'Horizun Servicio de Firma'`) or reconnect SimplySign, then choose
-**Re-run failed jobs**. Before this limit existed the job waited with no output: on 2026-12-04 it sat for
-46 minutes because the task had exited the day before.
+The local signing service did not finish the request in time. Every minute the job log says why: the
+scheduled task "Horizun Servicio de Firma" is not running, SimplySign Desktop looks disconnected (with the
+time of the service's notice, so an old notice is easy to spot), or the service is running and still busy.
+After `-EsperaFirmaMinutos` (15 by default) the script tries to withdraw its request from the queue and
+fails; the message gives the request id and says whether it was withdrawn. Nothing is uploaded or
+published in that run. Start the task (`Start-ScheduledTask -TaskName 'Horizun Servicio de Firma'`; if it
+keeps stopping, check its last result in Task Scheduler) or reconnect SimplySign, then choose
+**Re-run failed jobs**.
 
 El runner no ejecuta signtool directamente: solicita la firma al servicio local por cola y verifica Authenticode y el sello Certum antes de publicar.
 
