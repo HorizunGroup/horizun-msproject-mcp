@@ -110,8 +110,9 @@ until the policy is updated — deliberately, since the file name is part of wha
 
 Listing in the registry runs separately, in `registry.yml`, and waits for NuGet to finish indexing
 before it starts. The registry proves ownership by fetching the published package and looking for
-`mcp-name: io.github.HorizunGroup/horizun-msproject-mcp` in its README — which is why that line
-lives in `README.md` and travels inside the package. Removing it silently breaks publishing to the
+`mcp-name: io.github.HorizunGroup/horizun-msproject-mcp` in its README. The README packed into the
+package is `packaging/nuget/README.md`, so the line lives there; the root README keeps a copy, and
+`packaging-test.py` checks both. Removing it silently breaks publishing to the
 registry while leaving NuGet unaffected.
 
 `.mcp/server.json` must declare the same version as the package it points at; the workflow refuses

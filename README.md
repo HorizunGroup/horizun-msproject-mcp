@@ -1,69 +1,103 @@
-# Horizun Project MCP
+# Horizun MS Project MCP
 
 [![build and test](https://github.com/HorizunGroup/horizun-msproject-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/HorizunGroup/horizun-msproject-mcp/actions/workflows/ci.yml)
+[![NuGet](https://img.shields.io/nuget/v/HorizunMsProjectMcp.svg)](https://www.nuget.org/packages/HorizunMsProjectMcp)
 
-**An MCP server for Microsoft Project that needs neither Java nor Microsoft Project — and tells you
-the truth about what it wrote.**
+An MCP server for Microsoft Project schedules. Connect it to Claude, Codex or another MCP client
+and ask about a `.mpp`, an MSPDI `.xml` or a Primavera `.xer` the way you would ask a planner:
+where the critical path runs, whether the schedule passes a DCMA audit, how far behind it is, what
+a two-week slip does to the finish date. When the agent changes something, the server reads the
+file back and reports only what actually changed.
 
-**It works as a PMO, not as a software operator.** It does not just click through Microsoft Project
-on your behalf: it plans, controls and reports the way a project management office does, following
-PMBOK — a WBS that obeys the 100% rule, a cost-loaded baseline, earned value and earned schedule,
-quantitative schedule risk, formal change control with reasons and approvers, weekly look-ahead
-planning with PPC, and a period status report with its trend. Project is the engine; the method is
-the product.
+It is built for the people who run construction and engineering schedules, so it follows PMBOK
+practice: a WBS that obeys the 100% rule, a cost-loaded baseline, earned value and earned schedule,
+schedule risk, change control with reasons and approvers, and weekly look-ahead planning.
 
-*[Español](README.es.md)*
+Made by [Horizun Group](https://horizunhub.com/ia/). MIT licence. *[Español](README.es.md)*
 
 <!-- mcp-name: io.github.HorizunGroup/horizun-msproject-mcp -->
 <!-- The registry verifies ownership by finding that name in the published package's README.
-     It has to travel inside the NuGet package, which is why it lives here rather than in a
-     metadata file. -->
+     The README packed into the NuGet package is packaging/nuget/README.md, which carries the
+     same marker; packaging-test.py checks both. -->
 
+## Install in three steps
 
-Point any MCP client at a `.mpp`, a Primavera `.xer`, or an MSPDI `.xml` and ask real questions:
-where the critical path runs, which resources are overbooked, whether the schedule would survive a
-DCMA audit, what a two-week slip actually does to the finish date. Then write changes back — and
-know which ones landed, because every one is re-read from the model before it is reported.
+1. Install the [.NET 8 SDK](https://dotnet.microsoft.com/download) if you don't have it.
+2. Install the server:
 
-```bash
-dotnet tool install -g HorizunMsProjectMcp
-```
+   ```bash
+   dotnet tool install -g HorizunMsProjectMcp
+   ```
 
-That is the whole install. No JVM. No Microsoft Project. No licence. It reads and schedules on
-its own.
-
-[![NuGet](https://img.shields.io/nuget/v/HorizunMsProjectMcp.svg)](https://www.nuget.org/packages/HorizunMsProjectMcp)
-
-### Connect a client
+3. Connect your client:
 
 | Client | Do this |
 |---|---|
-| **Claude Desktop** | Download the `.mcpb` from [Releases](https://github.com/HorizunGroup/horizun-msproject-mcp/releases/latest) and drop it on **Settings → Extensions**. It installs the server itself — nothing to run first. |
+| **Claude Desktop** | Download the `.mcpb` from [Releases](https://github.com/HorizunGroup/horizun-msproject-mcp/releases/latest) and drop it on **Settings → Extensions**. It installs the server itself, so you can skip step 2. |
 | **Claude Code** | `claude mcp add horizun-msproject-mcp -- horizun-msproject-mcp` |
 | **Codex** | `codex mcp add horizun-msproject-mcp -- horizun-msproject-mcp` |
 | **ChatGPT** | Needs an HTTPS bridge in front of the stdio server. [How, and what to weigh first.](docs/INSTALL.md#chatgpt) |
 
 Full per-client instructions, including the plugin route and uninstall, are in
-[docs/INSTALL.md](docs/INSTALL.md).
+[docs/INSTALL.md](docs/INSTALL.md). To update: `dotnet tool update -g HorizunMsProjectMcp`.
 
----
+## What you can ask
 
-## Why this one
+- "Open `C:\obras\edificio.mpp` and tell me which tasks are on the critical path."
+- "Run the DCMA 14-point check and explain each failure in plain words."
+- "We are at 30 June. How far behind are we, and what are SPI and CPI?"
+- "Which resources are overallocated next month?"
+- "If excavation slips two weeks, what happens to the finish date?"
+- "Add a 5-day curing task after the third-floor slab and link it finish-to-start."
+- "Compare the current schedule with the baseline and list the tasks that moved most."
+- "Learn from these three finished projects and draft the schedule for the new tower."
 
-There are a handful of Microsoft Project MCP servers. Every one of them requires Java, or a
-licensed Microsoft Project install, or a paid JDBC driver — and on the machine this was built on,
-**none of them would start**. Eight things here are not available anywhere else:
+## Requirements
 
 | | |
 |---|---|
-| **Zero prerequisites** | A single .NET binary. MPXJ is compiled to .NET through IKVM, so there is no JVM anywhere in the picture, and no Microsoft Project either. |
-| **Microsoft Project's dates, not an imitation** | Where Project is installed, Project itself calculates every date this server reports. On seven real schedules — 8,823 tasks — recalculations and edits made through it matched Project on every task, to the minute. [How.](#dates-microsoft-projects-own) |
-| **Verified writes** | Microsoft Project silently ignores writes all the time — auto-scheduled dates, hard constraints, summary rollups, calculated costs. Nothing here is reported as applied until it has been read back out of the model and matched. |
-| **DCMA 14-point assessment** | The industry standard for judging whether a schedule can be run on. The Primavera servers implement it; none of the Microsoft Project ones do. Check 12 genuinely injects a 600-day delay and measures what moves. |
-| **It recovers logic nobody linked** | A schedule laid out correctly on the bar chart but never linked is the most common defect there is: DCMA flags it, nothing fixes it. The dates already state the order — this reads it back out, verifies the same order holds across every repetition, and proposes the missing links. |
-| **Reprogramming that is measured** | Recovery options are applied to a copy of the schedule, rescheduled, and reported with the finish date they actually produce. An option that recovers nothing says so instead of being offered as advice. |
-| **It learns from your past projects** | Point it at finished schedules and it reports what each activity really took and what usually precedes it, then drafts a new programme from that — one task per unit, sequenced the way the trades actually followed each other. |
-| **A BIM bridge** | Tie schedule tasks to model elements by code, turn measured quantities into duration proposals, and emit the per-element dates that drive 4D in Navisworks and the progress dashboard in Power BI. Nobody else does this at all. |
+| **Operating system** | Windows, macOS or Linux. |
+| **Runtime** | .NET 8 SDK. No Java: MPXJ is compiled to .NET through IKVM. |
+| **Microsoft Project** | Optional. Without it, reading, analysis, DCMA and earned value use the dates already in the file, and a built-in engine reschedules when you ask ([its limits](#without-microsoft-project)). With Project desktop installed on Windows, Project itself calculates the dates and the server can save native `.mpp`. |
+| **Formats** | See [Formats](#formats). |
+
+## Security: what leaves your PC
+
+- **The server makes no network calls and has no telemetry.** It runs as a child process of your
+  MCP client over stdio. It opens no port and listens on nothing.
+- **Your AI client does see the results.** Whatever the server returns (task names, dates, costs)
+  goes to the client, and the client sends it to its model provider. Treat it like pasting the
+  schedule into the chat.
+- **File access**: the server reads and writes the files the client names, with the permissions of
+  your account. It does not search your disk on its own. An agent asked to "open the schedule" can
+  open any file you could. Besides the files you name, it writes temporary copies in your temp folder
+  and, next to the schedule, a `.hzpmo.json` history file, a `.hzbim.json` file when you link tasks to
+  a model, and, if a `.mpp` save fails its check, the rejected copy for you to inspect.
+- **Microsoft Project**: on Windows, the server drives Project through COM under your account. If
+  Project is not running, it starts a hidden instance and quits it when done. If you already have
+  Project open, it works beside your documents and never closes them.
+- **Installation**: `dotnet tool install` downloads the package from nuget.org, nothing else.
+- **Dependencies**: schedule files are parsed by MPXJ.Net, kept on a version with no known
+  advisories (16.11.0 at the time of writing).
+- **Signed builds**: the server's DLL is signed by HORIZUN GROUP S.A.S. with a Certum code-signing
+  certificate. Check it with `Get-AuthenticodeSignature` in PowerShell.
+- **Publishing**: releases reach NuGet through Trusted Publishing from GitHub Actions, with no
+  long-lived API key. Details and how to report a vulnerability: [SECURITY.md](SECURITY.md).
+
+---
+
+## What sets it apart
+
+| | |
+|---|---|
+| **Only .NET 8** | A single .NET tool. No JVM, no Microsoft Project licence, no paid driver. |
+| **Microsoft Project's dates** | Where Project is installed, Project itself calculates every date this server reports. On seven real schedules (8,823 tasks), its recalculations matched Project on every task, to the minute. [How.](#dates-microsoft-projects-own) |
+| **Verified writes** | Microsoft Project silently ignores some writes: auto-scheduled dates, hard constraints, summary rollups, calculated costs. Nothing here is reported as applied until it has been read back from the model and matched. |
+| **DCMA 14-point assessment** | The usual standard for judging whether a schedule is sound enough to manage the job. Check 12 injects a 600-day delay and measures what moves. |
+| **Recovers missing logic** | A schedule laid out correctly on the bar chart but never linked is a common defect. The dates already state the order: the server reads it, checks it repeats the same way in every unit (floor, apartment), and proposes the missing links. |
+| **Measured recovery options** | Recovery options are applied to a copy of the schedule, rescheduled, and reported with the finish date they actually produce. An option that recovers nothing says so. |
+| **Learns from past projects** | Point it at finished schedules and it reports what each activity really took and what usually precedes it, then drafts a new schedule from that. |
+| **BIM bridge** | Tie schedule tasks to model elements by code, turn measured quantities into duration proposals, and produce the per-element dates that drive 4D in Navisworks and progress dashboards in Power BI. |
 
 ---
 

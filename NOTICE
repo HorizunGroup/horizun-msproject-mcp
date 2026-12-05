@@ -1,5 +1,5 @@
-Horizun Project MCP
-Copyright (c) 2026 Horizun Group
+Horizun MS Project MCP
+Copyright (c) 2026 HORIZUN GROUP S.A.S.
 
 Licensed under the MIT License. See LICENSE.
 
@@ -21,7 +21,8 @@ This product includes third-party software:
 
   IKVM (https://github.com/ikvmnet/ikvm)
   Copyright Jeroen Frijters and contributors.
-  Licensed under the zlib License.
+  Licensed under the zlib License. Its Java class library (IKVM.Java.dll) is licensed under
+  GPL-2.0 with the Classpath exception.
   Ships as part of MPXJ.Net and is redistributed on the same terms as above.
 
   ModelContextProtocol C# SDK (https://github.com/modelcontextprotocol/csharp-sdk)

@@ -21,25 +21,30 @@
     <ToolCommandName>horizun-msproject-mcp</ToolCommandName>
     <PackageOutputPath>$(MSBuildThisFileDirectory)../../nupkg</PackageOutputPath>
     <PackageId>HorizunMsProjectMcp</PackageId>
-    <Version>1.6.1</Version>
-    <Authors>Horizun</Authors>
-    <Description>
-      MCP server for Microsoft Project schedules. Reads and writes .mpp, MSPDI, Primavera XER/PMXML
-      and more with no Java runtime and no Microsoft Project installed. Includes a critical-path
-      engine, the DCMA 14-point schedule assessment, earned value, verified writes, and a BIM bridge
-      for 4D.
-    </Description>
-    <PackageTags>mcp;model-context-protocol;microsoft-project;mpp;scheduling;critical-path;dcma;primavera;bim;4d</PackageTags>
+    <Version>1.6.3</Version>
+    <Authors>Horizun Group</Authors>
+    <Company>HORIZUN GROUP S.A.S.</Company>
+    <Copyright>Copyright (c) 2026 HORIZUN GROUP S.A.S.</Copyright>
+    <Title>Horizun MS Project MCP</Title>
+    <Description>MCP server for Microsoft Project. Lets Claude, Codex or any MCP client open .mpp, MSPDI XML and Primavera XER/PMXML schedules, trace the critical path, run the DCMA 14-point check, report earned value, and make changes that are read back before they are reported. Runs on your PC over stdio: no Java, no network calls, no telemetry. Microsoft Project is optional; when it is installed, Project itself calculates the dates. Source: github.com/HorizunGroup/horizun-msproject-mcp</Description>
+    <PackageTags>mcp;model-context-protocol;microsoft-project;ms-project;mpp;mspdi;primavera;xer;scheduling;critical-path;dcma;earned-value;construction;bim;4d;claude;ai-agent</PackageTags>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <PackageProjectUrl>https://github.com/HorizunGroup/horizun-msproject-mcp</PackageProjectUrl>
+    <PackageIcon>icon.png</PackageIcon>
+    <PackageProjectUrl>https://horizunhub.com/ia/</PackageProjectUrl>
     <RepositoryUrl>https://github.com/HorizunGroup/horizun-msproject-mcp</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <PackageReleaseNotes>1.6.3 (1.6.2 was not published). Security: MPXJ.Net updated from 16.1.0 to 16.11.0, which fixes GHSA-5vvx-3h34-f3gj (high, XML external entity in the Merlin reader) and GHSA-7952-gx68-cjqr (moderate, path traversal in the P3 PRX and SureTrak STX readers). The server's own code is the same as 1.6.1. Also new: the Horizun icon, a README written for NuGet (a three-step install, example requests, requirements, and what leaves your PC), and a link to the project site. Full history: https://github.com/HorizunGroup/horizun-msproject-mcp/blob/main/CHANGELOG.md</PackageReleaseNotes>
   </PropertyGroup>
 
   <ItemGroup>
-    <None Include="../../README.md" Pack="true" PackagePath="/" />
-    <!-- MPXJ.Net and IKVM are LGPL-2.1-or-later and, because this packs as a
+    <!-- The README shown on nuget.org: a short version of the repository README, with absolute
+         links only, because nuget.org resolves nothing relative to the repository. It carries the
+         MCP registry ownership marker, which the registry looks for inside the published package. -->
+    <None Include="../../packaging/nuget/README.md" Pack="true" PackagePath="/" />
+    <None Include="../../packaging/nuget/icon.png" Pack="true" PackagePath="/" />
+    <!-- MPXJ.Net is LGPL-2.1-or-later and IKVM is zlib-licensed and, because this packs as a
          .NET tool, their assemblies are redistributed inside the package. The
          attribution has to travel with the artefact that carries them, not just
          sit in the repository. -->
@@ -50,7 +55,7 @@
     <PackageReference Include="ModelContextProtocol" Version="2.0.0" />
     <PackageReference Include="Microsoft.Extensions.Hosting" Version="8.0.1" />
     <PackageReference Include="Microsoft.Win32.Registry" Version="5.0.0" />
-    <PackageReference Include="MPXJ.Net" Version="16.1.0" />
+    <PackageReference Include="MPXJ.Net" Version="16.11.0" />
   </ItemGroup>
 
 </Project>

@@ -85,9 +85,20 @@ check("launcher runs the published command", f"const COMMAND = '{COMMAND}'" in l
 # The registry proves ownership by finding this marker in the README *inside*
 # the published package, so a mismatch here is a failed publish, not a typo.
 readme = read_text("README.md")
+nuget_readme = read_text("packaging/nuget/README.md")
 check("README carries the registry ownership marker",
       f"<!-- mcp-name: {REGISTRY_NAME} -->" in readme)
-check("README is packed into the nupkg", 'Include="../../README.md" Pack="true"' in csproj)
+check("NuGet README carries the registry ownership marker",
+      f"<!-- mcp-name: {REGISTRY_NAME} -->" in nuget_readme)
+check("NuGet README is packed into the nupkg",
+      'Include="../../packaging/nuget/README.md" Pack="true"' in csproj
+      and "<PackageReadmeFile>README.md</PackageReadmeFile>" in csproj)
+# nuget.org resolves nothing relative to the repository, so every link on the package page is absolute.
+relative = re.findall(r"\]\((?!https?://|#)([^)]+)\)", nuget_readme)
+check("NuGet README has only absolute links", not relative, relative[:3])
+check("package icon is packed", (ROOT / "packaging/nuget/icon.png").exists()
+      and 'Include="../../packaging/nuget/icon.png" Pack="true"' in csproj
+      and "<PackageIcon>icon.png</PackageIcon>" in csproj)
 check("NOTICE is packed into the nupkg", 'Include="../../NOTICE" Pack="true"' in csproj)
 
 print("\nclients point at the same command")

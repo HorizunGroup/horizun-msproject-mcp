@@ -1,6 +1,6 @@
 {
   "name": "horizun-msproject-mcp",
-  "version": "1.6.1",
+  "version": "1.6.3",
   "description": "Audit, reschedule and author Microsoft Project schedules with a critical-path engine, DCMA-14 and verified writes. No Java, no Project install.",
   "author": {"name": "HorizunGroup", "url": "https://github.com/HorizunGroup"},
   "homepage": "https://github.com/HorizunGroup/horizun-msproject-mcp",
@@ -14,7 +14,7 @@
     }
   },
   "interface": {
-    "displayName": "Horizun Project MCP",
+    "displayName": "Horizun MS Project MCP",
     "shortDescription": "Read, audit and reschedule Microsoft Project files",
     "longDescription": "Open a Microsoft Project .mpp, a Primavera .xer or an MSPDI .xml and ask where the critical path runs, who is overbooked, and whether the schedule would pass a DCMA audit. Reschedule against a target date, recover the logic a planner never linked, and write changes back — every write is re-read from the model before it is reported as applied. Runs without Java and without Microsoft Project installed.",
     "developerName": "HorizunGroup",

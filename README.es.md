@@ -1,62 +1,100 @@
-# Horizun Project MCP
+# Horizun MS Project MCP
 
 [![build and test](https://github.com/HorizunGroup/horizun-msproject-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/HorizunGroup/horizun-msproject-mcp/actions/workflows/ci.yml)
-
-**Un servidor MCP para Microsoft Project que no necesita ni Java ni Microsoft Project — y que dice
-la verdad sobre lo que escribió.**
-
-**Funciona como una PMO, no como un operador de software.** No se limita a manejar Microsoft Project
-por ti: planifica, controla e informa como lo hace una oficina de gestión de proyectos, siguiendo el
-PMBOK — una EDT que cumple la regla del 100%, una línea base cargada en costo, valor ganado y earned
-schedule, riesgo cuantitativo del cronograma, control formal de cambios con motivo y aprobador,
-planificación semanal lookahead con PPC, y un informe de estado del periodo con su tendencia.
-Project es el motor; el método es el producto.
-
-*[English](README.md)*
-
-Apunta cualquier cliente MCP a un `.mpp`, un `.xer` de Primavera o un `.xml` MSPDI y hazle
-preguntas de verdad: por dónde pasa la ruta crítica, qué recursos están sobreasignados, si el
-cronograma sobreviviría una auditoría DCMA, qué le hace al fin de obra un atraso de dos semanas.
-Después escribe los cambios de vuelta — y sabes cuáles quedaron, porque cada uno se vuelve a leer
-del modelo antes de reportarlo.
-
-```bash
-dotnet tool install -g HorizunMsProjectMcp
-```
-
-Esa es toda la instalación. Sin JVM. Sin Microsoft Project. Sin licencia. Lee y programa solo.
-
 [![NuGet](https://img.shields.io/nuget/v/HorizunMsProjectMcp.svg)](https://www.nuget.org/packages/HorizunMsProjectMcp)
 
-### Conectar un cliente
+Un servidor MCP para cronogramas de Microsoft Project. Conéctalo a Claude, Codex u otro cliente MCP
+y pregúntale por un `.mpp`, un `.xml` MSPDI o un `.xer` de Primavera como le preguntarías a un
+programador de obra: por dónde pasa la ruta crítica, si el cronograma pasa una auditoría DCMA, cuánto
+va atrasado, qué le hace al fin de obra un atraso de dos semanas. Cuando el agente cambia algo, el
+servidor vuelve a leer el archivo y solo reporta lo que de verdad cambió.
+
+Está hecho para quienes llevan cronogramas de construcción e ingeniería, así que sigue la práctica
+del PMBOK: una EDT que cumple la regla del 100 %, una línea base cargada en costo, valor ganado y
+earned schedule, riesgo del cronograma, control de cambios con motivo y aprobador, y planificación
+semanal lookahead.
+
+Hecho por [Horizun Group](https://horizunhub.com/ia/). Licencia MIT. *[English](README.md)*
+
+## Instalación en tres pasos
+
+1. Instala el [SDK de .NET 8](https://dotnet.microsoft.com/download) si no lo tienes.
+2. Instala el servidor:
+
+   ```bash
+   dotnet tool install -g HorizunMsProjectMcp
+   ```
+
+3. Conecta tu cliente:
 
 | Cliente | Qué hacer |
 |---|---|
-| **Claude Desktop** | Descarga el `.mcpb` de [Releases](https://github.com/HorizunGroup/horizun-msproject-mcp/releases/latest) y suéltalo en **Configuración → Extensiones**. Él instala el servidor: no hay que correr nada antes. |
+| **Claude Desktop** | Descarga el `.mcpb` de [Releases](https://github.com/HorizunGroup/horizun-msproject-mcp/releases/latest) y arrástralo a **Configuración → Extensiones**. La extensión instala el servidor, así que puedes saltarte el paso 2. |
 | **Claude Code** | `claude mcp add horizun-msproject-mcp -- horizun-msproject-mcp` |
 | **Codex** | `codex mcp add horizun-msproject-mcp -- horizun-msproject-mcp` |
-| **ChatGPT** | Necesita un puente HTTPS delante del servidor stdio. [Cómo, y qué sopesar antes.](docs/INSTALL.md#chatgpt) |
+| **ChatGPT** | Necesita un puente HTTPS delante del servidor stdio. [Cómo, y qué considerar antes.](docs/INSTALL.md#chatgpt) |
 
-Las instrucciones completas por cliente están en [docs/INSTALL.md](docs/INSTALL.md).
+Las instrucciones completas por cliente, con la ruta de plugin y cómo desinstalar, están en
+[docs/INSTALL.md](docs/INSTALL.md). Para actualizar: `dotnet tool update -g HorizunMsProjectMcp`.
 
----
+## Qué le puedes pedir
 
-## Por qué este
+- «Abre `C:\obras\edificio.mpp` y dime qué tareas están en la ruta crítica.»
+- «Corre la revisión DCMA de 14 puntos y explícame cada falla en palabras sencillas.»
+- «Estamos al 30 de junio. ¿Cuánto vamos atrasados y cuánto dan el SPI y el CPI?»
+- «¿Qué recursos quedan sobreasignados el mes que viene?»
+- «Si la excavación se corre dos semanas, ¿qué pasa con la fecha de fin?»
+- «Agrega un curado de 5 días después de la losa del piso 3 y vincúlalo fin a comienzo.»
+- «Compara el cronograma actual con la línea base y dame las tareas que más se movieron.»
+- «Aprende de estos tres proyectos terminados y arma el borrador del cronograma de la torre nueva.»
 
-Hay varios MCP de Microsoft Project. Todos exigen Java, o un Microsoft Project licenciado, o un
-driver JDBC de pago — y en la máquina donde se construyó este, **ninguno arrancó**. Ocho cosas de
-aquí no existen en ningún otro:
+## Requisitos
 
 | | |
 |---|---|
-| **Cero prerrequisitos** | Un solo binario .NET. MPXJ está compilado a .NET con IKVM, así que no hay JVM en ninguna parte, ni Microsoft Project tampoco. |
-| **Las fechas de Project, no una imitación** | Donde Project está instalado, el propio Project calcula cada fecha que reporta este servidor. En siete cronogramas reales — 8.823 tareas — los recálculos y las ediciones hechos a través de él coincidieron con Project en todas las tareas, al minuto. [Cómo.](#las-fechas-las-de-microsoft-project) |
-| **Escrituras verificadas** | Microsoft Project ignora escrituras en silencio todo el tiempo: fechas autoprogramadas, restricciones duras, resúmenes calculados, costos derivados. Aquí nada se reporta como aplicado hasta releerlo del modelo y compararlo. |
-| **Evaluación DCMA de 14 puntos** | El estándar de la industria para decidir si un cronograma es ejecutable. Los MCP de Primavera lo implementan; ninguno de los de Microsoft Project. El chequeo 12 inyecta de verdad un atraso de 600 días y mide qué se movió. |
-| **Recupera la lógica que nadie enlazó** | Un cronograma bien dibujado en la barra pero sin vínculos es el defecto más común que existe: DCMA lo señala y nadie lo arregla. Las fechas ya declaran el orden — esto lo lee de vuelta, verifica que el mismo orden se repita en cada repetición, y propone los vínculos faltantes. |
-| **Reprogramación medida** | Cada opción de recuperación se aplica sobre una copia, se reprograma, y se reporta con la fecha de fin que realmente produce. Una opción que no recupera nada lo dice, en vez de ofrecerse como consejo. |
-| **Aprende de tus proyectos pasados** | Apúntalo a cronogramas terminados y te dice cuánto duró de verdad cada actividad y qué suele precederla; después redacta un programa nuevo desde ahí, una tarea por unidad, secuenciado como los oficios se siguieron de verdad. |
-| **Un puente BIM** | Amarra tareas a elementos del modelo por código, convierte cantidades medidas en propuestas de duración, y emite las fechas por elemento que alimentan el 4D en Navisworks y el tablero de avance en Power BI. Esto no lo hace nadie más. |
+| **Sistema operativo** | Windows, macOS o Linux. |
+| **Entorno de ejecución** | SDK de .NET 8. Sin Java: MPXJ está compilado a .NET con IKVM. |
+| **Microsoft Project** | Opcional. Sin él, la lectura, el análisis, el DCMA y el valor ganado usan las fechas que ya trae el archivo, y un motor propio reprograma cuando se lo pides ([sus límites](#sin-microsoft-project)). Con Project de escritorio instalado en Windows, el propio Project calcula las fechas y el servidor puede guardar `.mpp` nativo. |
+| **Formatos** | Ver [Formatos](#formatos). |
+
+## Seguridad: qué sale de tu PC
+
+- **El servidor no hace llamadas de red ni tiene telemetría.** Corre como proceso hijo de tu cliente
+  MCP por stdio. No abre ningún puerto ni escucha conexiones.
+- **Tu cliente de IA sí ve los resultados.** Lo que devuelve el servidor (nombres de tareas, fechas,
+  costos) llega al cliente, y el cliente lo envía al proveedor del modelo. Es como pegar el
+  cronograma en el chat.
+- **Acceso a archivos**: el servidor lee y escribe los archivos que el cliente le indica, con los
+  permisos de tu cuenta. No recorre tu disco por su cuenta. Un agente al que le pidas «abre el
+  cronograma» puede abrir cualquier archivo que tú puedas abrir. Además de esos archivos, escribe
+  copias temporales en tu carpeta temporal y, junto al cronograma, un historial `.hzpmo.json`, un
+  `.hzbim.json` cuando vinculas tareas a un modelo y, si un guardado en `.mpp` no pasa la verificación,
+  la copia rechazada para que la revises.
+- **Microsoft Project**: en Windows, el servidor maneja Project por COM con tu cuenta. Si Project no
+  está abierto, arranca una instancia oculta y la cierra al terminar. Si ya tienes Project abierto,
+  trabaja al lado de tus documentos y nunca los cierra.
+- **Instalación**: `dotnet tool install` descarga el paquete de nuget.org y nada más.
+- **Dependencias**: los archivos de cronograma los lee MPXJ.Net, en una versión sin avisos de
+  seguridad conocidos (la 16.11.0 al escribir esto).
+- **Binarios firmados**: la DLL del servidor está firmada por HORIZUN GROUP S.A.S. con un certificado
+  de firma de código de Certum. Puedes comprobarlo con `Get-AuthenticodeSignature` en PowerShell.
+- **Publicación**: las versiones llegan a NuGet con Trusted Publishing desde GitHub Actions, sin clave
+  de API de larga duración. Detalles y cómo reportar una vulnerabilidad: [SECURITY.md](SECURITY.md).
+
+---
+
+## Qué lo distingue
+
+| | |
+|---|---|
+| **Solo .NET 8** | Una sola herramienta .NET. Sin JVM, sin licencia de Microsoft Project, sin driver de pago. |
+| **Las fechas de Microsoft Project** | Donde Project está instalado, el propio Project calcula cada fecha que reporta este servidor. En siete cronogramas reales (8.823 tareas), sus recálculos coincidieron con Project en todas las tareas, al minuto. [Cómo.](#las-fechas-las-de-microsoft-project) |
+| **Escrituras verificadas** | Microsoft Project ignora en silencio algunas escrituras: fechas automáticas, restricciones duras, totales de las tareas de resumen, costos calculados. Aquí nada se reporta como aplicado hasta que se vuelve a leer del modelo y coincide. |
+| **Evaluación DCMA de 14 puntos** | El estándar habitual para juzgar si un cronograma es lo bastante sólido para gestionar la obra. El chequeo 12 inyecta un atraso de 600 días y mide qué se mueve. |
+| **Recupera la lógica que falta** | Un cronograma bien dibujado en el Gantt pero nunca vinculado es un defecto común. Las fechas ya dicen el orden: el servidor lo lee, comprueba que se repite igual en cada unidad (piso, apartamento) y propone los vínculos que faltan. |
+| **Opciones de recuperación medidas** | Cada opción se aplica a una copia del cronograma, se reprograma y se reporta con la fecha de fin que de verdad produce. Si una opción no recupera nada, lo dice. |
+| **Aprende de proyectos pasados** | Dale cronogramas terminados y te dice cuánto duró de verdad cada actividad y qué la suele preceder, y con eso arma un cronograma nuevo. |
+| **Puente BIM** | Vincula tareas con elementos del modelo por código, convierte cantidades medidas en propuestas de duración y produce las fechas por elemento que mueven el 4D en Navisworks y los tableros de avance en Power BI. |
 
 ---
 
