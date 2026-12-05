@@ -72,7 +72,8 @@ The full tool list, with the limits of each one, is in the
 - **File access**: the server reads and writes the files the client names, with the permissions of
   your account. It does not search your disk on its own. An agent asked to "open the schedule" can
   open any file you could. Besides the files you name, it writes temporary copies in your temp folder
-  and a `.hzpmo.json` history file next to the schedule.
+  and, next to the schedule, a `.hzpmo.json` history file, a `.hzbim.json` file when you link tasks to
+  a model, and, if a `.mpp` save fails its check, the rejected copy for you to inspect.
 - **Microsoft Project**: on Windows, the server drives Project through COM under your account. If
   Project is not running, it starts a hidden instance and quits it when done. If you already have
   Project open, it works beside your documents and never closes them.

@@ -26,8 +26,8 @@ A security update to a dependency, and a better package page. The server's own c
   more tags, release notes and its own README (`packaging/nuget/README.md`) with absolute links: what it
   does, a three-step install, example requests, requirements, and what leaves your PC.
 - The README (English and Spanish) opens with the same install steps, example requests, requirements
-  and a security section. Its comparison table links the review of other servers it is based on
-  (`BENCHMARK-MCP-MSPROJECT.md`) and no longer claims edits were measured on all seven schedules.
+  and a security section. Its comparison table no longer compares it with other servers, and no
+  longer claims edits were measured on all seven schedules.
 - `packaging-test.py` checks the NuGet README carries the registry marker and only absolute links, and
   that the icon is packed.
 

@@ -67,7 +67,9 @@ Las instrucciones completas por cliente, con la ruta de plugin y cómo desinstal
 - **Acceso a archivos**: el servidor lee y escribe los archivos que el cliente le indica, con los
   permisos de tu cuenta. No recorre tu disco por su cuenta. Un agente al que le pidas «abre el
   cronograma» puede abrir cualquier archivo que tú puedas abrir. Además de esos archivos, escribe
-  copias temporales en tu carpeta temporal y un historial `.hzpmo.json` junto al cronograma.
+  copias temporales en tu carpeta temporal y, junto al cronograma, un historial `.hzpmo.json`, un
+  `.hzbim.json` cuando vinculas tareas a un modelo y, si un guardado en `.mpp` no pasa la verificación,
+  la copia rechazada para que la revises.
 - **Microsoft Project**: en Windows, el servidor maneja Project por COM con tu cuenta. Si Project no
   está abierto, arranca una instancia oculta y la cierra al terminar. Si ya tienes Project abierto,
   trabaja al lado de tus documentos y nunca los cierra.
@@ -85,7 +87,7 @@ Las instrucciones completas por cliente, con la ruta de plugin y cómo desinstal
 
 | | |
 |---|---|
-| **Solo .NET 8** | Una sola herramienta .NET. Sin JVM, sin licencia de Microsoft Project, sin driver de pago. Los otros servidores MCP de Microsoft Project que revisamos necesitan al menos uno de esos ([nuestra revisión](BENCHMARK-MCP-MSPROJECT.md)). |
+| **Solo .NET 8** | Una sola herramienta .NET. Sin JVM, sin licencia de Microsoft Project, sin driver de pago. |
 | **Las fechas de Microsoft Project** | Donde Project está instalado, el propio Project calcula cada fecha que reporta este servidor. En siete cronogramas reales (8.823 tareas), sus recálculos coincidieron con Project en todas las tareas, al minuto. [Cómo.](#las-fechas-las-de-microsoft-project) |
 | **Escrituras verificadas** | Microsoft Project ignora en silencio algunas escrituras: fechas automáticas, restricciones duras, totales de las tareas de resumen, costos calculados. Aquí nada se reporta como aplicado hasta que se vuelve a leer del modelo y coincide. |
 | **Evaluación DCMA de 14 puntos** | El estándar habitual para juzgar si un cronograma es lo bastante sólido para gestionar la obra. El chequeo 12 inyecta un atraso de 600 días y mide qué se mueve. |
