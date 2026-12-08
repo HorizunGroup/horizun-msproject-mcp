@@ -10,6 +10,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Microsoft Project starts for automation again where it failed with 0x80080005 after about a minute. Project's
+  own COM registration starts WINPROJ.EXE with nothing but `-Embedding` (Excel and Word add `/automation`); current
+  Project builds then open their ordinary window and never register with COM, so Windows gives up (System log event
+  10010). With no Project running, the server now starts it itself with `/automation -Embedding`, hidden, and
+  connects as soon as it registers (about 2 s); COM activation stays as the fallback.
 - The schedule open in Microsoft Project is no longer guessed. With several schedules open, the server had no way to
   tell which one was meant. `project_health` now lists the schedules open in your own Project (`openDocuments`), marks
   the one in front (`active`) and says what each one is: a file, never saved, or in Project Online, Project Server or
