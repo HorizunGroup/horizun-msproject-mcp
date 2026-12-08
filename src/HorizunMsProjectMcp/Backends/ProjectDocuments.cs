@@ -48,7 +48,7 @@ public sealed record OpenProjectDocument
 
 /// <summary>
 /// Which schedule the user means by "the one I have open". Answered only when there is exactly one
-/// answer: a person with two schedules open, two Project windows, or a schedule that exists only in
+/// answer: a person with two schedules open, two Project processes, or a schedule that exists only in
 /// Project's memory or in the cloud gets the list and the reason, never a guess.
 /// </summary>
 public sealed record ActiveSchedule
@@ -72,7 +72,7 @@ public sealed record ActiveSchedule
 
 /// <summary>
 /// The schedules open in the user's own Microsoft Project, and which one is meant, read without changing
-/// anything in it. HORIZUN_MSPROJECT_COM=off keeps this away from Project entirely.
+/// anything in it. HORIZUN_MSPROJECT_COM=off keeps this reading away from Project.
 /// </summary>
 public static class ProjectDocuments
 {
@@ -81,7 +81,6 @@ public static class ProjectDocuments
 
     public static bool ComDisabled =>
         Environment.GetEnvironmentVariable("HORIZUN_MSPROJECT_COM")?.Trim().ToLowerInvariant() is "off" or "0" or "false";
-
 
     /// <summary>
     /// The documents open in the user's running Microsoft Project, read without touching it: attached
@@ -156,15 +155,30 @@ public static class ProjectDocuments
             : (documents, pids, null);
     }
 
-    private static List<OpenProjectDocument> ListOpenDocuments()
+    /// <param name="given">An instance this server already holds (the live self-check's own hidden Project);
+    /// null to attach to the user's through the running-object table.</param>
+    internal static List<OpenProjectDocument> ListOpenDocuments(object? given = null)
     {
-        object? app = null;
+        object? app = given;
         object? projects = null;
         var items = new List<object>();
         try
         {
-            Marshal.ThrowExceptionForHR(CLSIDFromProgID(ProgId, out var clsid));
-            GetActiveObject(ref clsid, IntPtr.Zero, out app);
+            if (app is null)
+            {
+                Marshal.ThrowExceptionForHR(CLSIDFromProgID(ProgId, out var clsid));
+                GetActiveObject(ref clsid, IntPtr.Zero, out app);
+
+                // The running-object table hands back whichever Project registered first. If that is a hidden
+                // automation instance and not the window the person is looking at, its documents are not theirs.
+                if (app.GetType().InvokeMember("Visible", BindingFlags.GetProperty, null, app, null) is false)
+                {
+                    throw new McpToolException(
+                        "The Microsoft Project that answered is a hidden automation instance, not the window a person "
+                        + "has open, so its documents were not read.");
+                }
+            }
+
             projects = app.GetType().InvokeMember("Projects", BindingFlags.GetProperty, null, app, null)
                        ?? throw new McpToolException("Microsoft Project returned no Projects collection.");
             var count = Convert.ToInt32(projects.GetType().InvokeMember("Count", BindingFlags.GetProperty, null, projects, null));
@@ -251,7 +265,10 @@ public static class ProjectDocuments
             }
 
             Release(projects);
-            Release(app);
+            if (given is null)
+            {
+                Release(app);
+            }
         }
 
         static void Release(object? com)
@@ -270,14 +287,12 @@ public static class ProjectDocuments
         }
     }
 
-
     [DllImport("ole32.dll")]
     private static extern int CLSIDFromProgID([MarshalAs(UnmanagedType.LPWStr)] string progId, out Guid clsid);
 
     [DllImport("oleaut32.dll", PreserveSig = false)]
     private static extern void GetActiveObject(
         ref Guid clsid, IntPtr reserved, [MarshalAs(UnmanagedType.IUnknown)] out object instance);
-
 
     private static List<int> RunningPids() => Processes(_ => true);
 
@@ -309,9 +324,8 @@ public static class ProjectDocuments
         return pids;
     }
 
-
     private const string TestOpenDocumentsVariable = "HORIZUN_MSPROJECT_TEST_OPEN_DOCUMENTS";
-    private static int? _testWindows;
+    private static int? _testInstances;
 
     /// <summary>
     /// The schedule open in the user's Microsoft Project, read without touching it (see ReadOpenDocuments).
@@ -319,15 +333,51 @@ public static class ProjectDocuments
     public static ActiveSchedule ResolveActiveSchedule()
     {
         var (documents, _, reason) = ReadOpenDocuments();
-        return ChooseActiveSchedule(documents, ProjectWindowCount(), reason);
+        return ChooseActiveSchedule(documents, ProjectInstanceCount(), reason);
     }
 
-    /// <summary>Running Project instances with a window a person can see.</summary>
-    public static int ProjectWindowCount() =>
-        _testWindows ?? (ComDisabled || !OperatingSystem.IsWindows() ? 0 : VisiblePids().Count);
+    /// <summary>
+    /// Running WINPROJ processes, hidden ones included: the running-object table hands back whichever one
+    /// registered first, so with two of them there is no telling whose documents were read.
+    /// </summary>
+    public static int ProjectInstanceCount() =>
+        _testInstances ?? (ComDisabled || !OperatingSystem.IsWindows() ? 0 : RunningPids().Count);
+
+    /// <summary>
+    /// The notes project_open adds when the file it opens is also open in the user's Project: changes there
+    /// that the file does not have, and that saving from both sides makes one overwrite the other.
+    /// </summary>
+    public static IReadOnlyList<string> NotesForFileOpenInProject(string fullPath, IReadOnlyList<OpenProjectDocument>? documents)
+    {
+        var match = documents?.FirstOrDefault(d =>
+            d.Kind == "file" && string.Equals(d.FullName, fullPath, StringComparison.OrdinalIgnoreCase));
+        if (match is null)
+        {
+            return Array.Empty<string>();
+        }
+
+        var notes = new List<string>
+        {
+            "This file is also open in Microsoft Project. Save changes in one place only: whichever saves last "
+            + "overwrites the other.",
+        };
+        if (match.Saved == false)
+        {
+            notes.Add("Microsoft Project has unsaved changes in this schedule. This handle has the file as last saved, "
+                      + "without them; save in Project and open it again to include them.");
+        }
+
+        if (match.Subprojects > 0)
+        {
+            notes.Add($"It is a master project with {match.Subprojects} inserted subprojects. This handle reads the master "
+                      + "file; open each subproject by its path to work on its tasks.");
+        }
+
+        return notes;
+    }
 
     public static ActiveSchedule ChooseActiveSchedule(
-        IReadOnlyList<OpenProjectDocument>? documents, int projectWindows, string? reason)
+        IReadOnlyList<OpenProjectDocument>? documents, int projectInstances, string? reason)
     {
         if (documents is null)
         {
@@ -338,41 +388,50 @@ public static class ProjectDocuments
             };
         }
 
-        if (projectWindows > 1)
+        if (projectInstances > 1)
         {
             return new ActiveSchedule
             {
                 Candidates = documents,
-                Problem = $"Microsoft Project is open in {projectWindows} separate instances, and only one of them can be "
-                          + "read, so which schedule is in front cannot be told. Pass the schedule's path"
+                Problem = $"Microsoft Project is running as {projectInstances} separate instances (some may be hidden), and "
+                          + "only one of them can be read, so which schedule is meant cannot be told. Pass the schedule's path"
                           + (documents.Count > 0 ? $"; the instance that could be read has {Describe(documents)}." : "."),
             };
         }
 
-        if (documents.Count == 0)
+        // The blank "Project1" a fresh Project opens with is nobody's schedule: never saved and never touched.
+        var real = documents.Count > 1
+            ? documents.Where(d => !(d.Kind == "unsaved" && d.Saved == true)).ToList()
+            : documents.ToList();
+        if (real.Count == 0)
+        {
+            real = documents.ToList();
+        }
+
+        if (real.Count == 0)
         {
             return new ActiveSchedule
             {
-                Problem = (reason is not null && projectWindows == 0 ? reason + " " : "")
+                Problem = (reason is not null && projectInstances == 0 ? reason + " " : "")
                           + "No schedule is open in Microsoft Project. Pass the schedule's path.",
             };
         }
 
-        if (documents.Count > 1)
+        if (real.Count > 1)
         {
-            var active = documents.FirstOrDefault(d => d.Active);
+            var active = real.FirstOrDefault(d => d.Active);
             return new ActiveSchedule
             {
                 Candidates = documents,
-                Problem = $"{documents.Count} schedules are open in Microsoft Project: {Describe(documents)}. "
-                          + (active is not null
-                              ? $"Project has '{active.Name}' in front, but with several open that may not be the one meant. "
-                              : "")
-                          + "Ask which one and pass its path.",
+                Problem = $"{real.Count} schedules are open in Microsoft Project: {Describe(real)}. "
+                          + "Ask which one and pass its path."
+                          + (active is { Kind: "file" }
+                              ? $" If the user means the one in front, pass path '{active.FullName}'."
+                              : ""),
             };
         }
 
-        var only = documents[0];
+        var only = real[0];
         if (only.Kind == "unsaved")
         {
             return new ActiveSchedule
@@ -413,43 +472,52 @@ public static class ProjectDocuments
 
     /// <summary>
     /// Test seam, honoured only with automation switched off: the suites describe what Project would have
-    /// open, as JSON {"windows": n, "documents": [{"name", "fullName", "saved", "active", "subprojects"}]},
+    /// open, as JSON {"instances": n, "documents": [{"name", "fullName", "saved", "active", "subprojects"}]},
     /// because a test must never attach to a Project a person is using.
     /// </summary>
     private static (IReadOnlyList<OpenProjectDocument>? Documents, IReadOnlyList<int> Pids, string? Reason)? TestOpenDocuments()
     {
+        _testInstances = null;
         var json = Environment.GetEnvironmentVariable(TestOpenDocumentsVariable);
         if (string.IsNullOrWhiteSpace(json))
         {
             return null;
         }
 
-        using var parsed = JsonDocument.Parse(json);
-        var root = parsed.RootElement;
-        var windows = root.TryGetProperty("windows", out var w) ? w.GetInt32() : 1;
-        _testWindows = windows;
-        var documents = new List<OpenProjectDocument>();
-        if (root.TryGetProperty("documents", out var list))
+        try
         {
-            foreach (var d in list.EnumerateArray())
+            using var parsed = JsonDocument.Parse(json);
+            var root = parsed.RootElement;
+            var instances = root.TryGetProperty("instances", out var n) ? n.GetInt32() : 1;
+            var documents = new List<OpenProjectDocument>();
+            if (root.TryGetProperty("documents", out var list))
             {
-                string? Text(string name) => d.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
-                var fullName = Text("fullName");
-                documents.Add(new OpenProjectDocument
+                foreach (var d in list.EnumerateArray())
                 {
-                    Name = Text("name"),
-                    FullName = fullName,
-                    Saved = d.TryGetProperty("saved", out var s) ? s.GetBoolean() : true,
-                    Active = d.TryGetProperty("active", out var a) && a.GetBoolean(),
-                    Kind = OpenProjectDocument.KindOf(fullName),
-                    Subprojects = d.TryGetProperty("subprojects", out var sp) ? sp.GetInt32() : 0,
-                });
+                    string? Text(string name) =>
+                        d.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
+                    var fullName = Text("fullName");
+                    documents.Add(new OpenProjectDocument
+                    {
+                        Name = Text("name"),
+                        FullName = fullName,
+                        Saved = !d.TryGetProperty("saved", out var s) || s.GetBoolean(),
+                        Active = d.TryGetProperty("active", out var a) && a.GetBoolean(),
+                        Kind = OpenProjectDocument.KindOf(fullName),
+                        Subprojects = d.TryGetProperty("subprojects", out var sp) ? sp.GetInt32() : 0,
+                    });
+                }
             }
-        }
 
-        var pids = Enumerable.Range(1, windows).ToList();
-        return windows == 0
-            ? (Array.Empty<OpenProjectDocument>(), pids, "Microsoft Project is not running.")
-            : (documents, pids, null);
+            _testInstances = instances;
+            var pids = Enumerable.Range(1, instances).ToList();
+            return instances == 0
+                ? (Array.Empty<OpenProjectDocument>(), pids, "Microsoft Project is not running.")
+                : (documents, pids, null);
+        }
+        catch (Exception ex) when (ex is JsonException or InvalidOperationException or FormatException)
+        {
+            return (null, Array.Empty<int>(), $"{TestOpenDocumentsVariable} is not valid: {ex.Message}");
+        }
     }
 }

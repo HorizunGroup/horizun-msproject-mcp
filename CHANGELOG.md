@@ -16,11 +16,12 @@ All notable changes to this project are documented here. The format follows
   on the web, and whether it is a master project with subprojects. `activeSchedule` names the schedule to use, or says
   why none can be chosen.
 - `project_open` without a path (or with `path='active'`) opens that schedule only when exactly one saved schedule is
-  open in a single Project window. With several schedules, several Project windows, a schedule that was never saved
-  or one in the cloud, it refuses and lists them so you can choose. It warns when Project has unsaved changes that
-  the file does not have yet.
-- Reading what Project has open never changes anything in it, and `HORIZUN_MSPROJECT_COM=off` keeps the server away
-  from Project entirely.
+  open and only one Project is running. With several schedules, more than one Project process (a hidden one
+  included), a schedule that was never saved or one in the cloud, it refuses and lists them so you can choose; when
+  one is in front, the message gives its path. The blank schedule Project starts with is not counted.
+- When the file `project_open` opens is also open in Project, the result says so, and warns when Project has unsaved
+  changes the file does not have yet. This holds for a path you pass as well.
+- Reading what Project has open never changes anything in it. `HORIZUN_MSPROJECT_COM=off` turns that reading off.
 
 ## [1.6.3] - 2026-12-04
 

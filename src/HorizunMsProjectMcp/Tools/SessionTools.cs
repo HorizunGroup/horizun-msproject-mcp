@@ -55,6 +55,7 @@ public static class SessionTools
         [Description("Project start date for a newly created schedule, yyyy-MM-dd.")] string? startDate = null)
     {
         var notes = new List<string>();
+        IReadOnlyList<OpenProjectDocument>? openInProject = null;
         if (string.IsNullOrWhiteSpace(path) || path.Trim().Equals("active", StringComparison.OrdinalIgnoreCase))
         {
             if (create)
@@ -70,20 +71,17 @@ public static class SessionTools
 
             path = active.Path;
             notes.Add($"Opened the schedule open in Microsoft Project: '{active.Name}' ({active.Path}).");
-            if (active.Saved == false)
-            {
-                notes.Add("Microsoft Project has unsaved changes in this schedule. This handle has the file as last saved, "
-                          + "without them; save in Project and open it again to include them.");
-            }
-
-            if (active.Subprojects > 0)
-            {
-                notes.Add($"It is a master project with {active.Subprojects} inserted subprojects. This handle reads the master "
-                          + "file; open each subproject by its path to work on its tasks.");
-            }
+            openInProject = active.Candidates;
         }
 
         var full = create ? Guard.Path(path, "path") : Guard.ExistingFile(path, "path");
+        if (!create)
+        {
+            // A path chosen from the list still gets the warnings: Project may hold changes the file lacks.
+            openInProject ??= ProjectDocuments.ReadOpenDocuments().Documents;
+            notes.AddRange(ProjectDocuments.NotesForFileOpenInProject(full, openInProject));
+        }
+
         var readOnly = mode.Trim().Equals("readonly", StringComparison.OrdinalIgnoreCase);
 
         ProjectFile project;

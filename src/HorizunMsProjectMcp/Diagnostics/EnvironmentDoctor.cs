@@ -103,7 +103,7 @@ public static class EnvironmentDoctor
             OpenDocuments = openDocuments,
             OpenDocumentsReason = openReason,
             ActiveSchedule = Backends.ProjectDocuments.ChooseActiveSchedule(
-                openDocuments, Backends.ProjectDocuments.ProjectWindowCount(), openReason) with { Candidates = Array.Empty<Backends.OpenProjectDocument>() },
+                openDocuments, Backends.ProjectDocuments.ProjectInstanceCount(), openReason) with { Candidates = Array.Empty<Backends.OpenProjectDocument>() },
         };
     }
 

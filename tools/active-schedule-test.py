@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Which schedule is "the one I have open in Project": named without ambiguity, or refused with the list.
 
-Reported by Pablo, 8-dec: with schedules open in Microsoft Project the agent could not tell which one was
+Reported 8-dec: with schedules open in Microsoft Project the agent could not tell which one was
 active. project_health now marks the document in front and names activeSchedule; project_open with no
 path (or path='active') opens it only when exactly one saved schedule is open, and otherwise refuses
 with the candidates. No test may attach to a Project a person is using, so what Project has open is
@@ -27,7 +27,6 @@ EXE = _DEBUG / _NAME if (_DEBUG / _NAME).exists() else _RELEASE / _NAME
 
 import os  # noqa: E402
 
-# Automation stays off for every server this test starts, so it can never attach to a Project a person has open.
 BASE_ENV = {**os.environ}
 passed = 0
 failures: list[str] = []
@@ -44,10 +43,12 @@ def check(name: str, ok: bool, detail: str = "") -> None:
 
 
 class Mcp:
-    def __init__(self, open_documents: dict | None) -> None:
-        env = {**BASE_ENV, "HORIZUN_MSPROJECT_COM": "off"}
-        if open_documents is not None:
-            env["HORIZUN_MSPROJECT_TEST_OPEN_DOCUMENTS"] = json.dumps(open_documents)
+    def __init__(self, open_documents: dict | None, raw: str | None = None) -> None:
+        # Automation off and the built-in engine: no server here may start or attach to Microsoft Project.
+        env = {**BASE_ENV, "HORIZUN_MSPROJECT_COM": "off", "HORIZUN_MSPROJECT_ENGINE": "internal"}
+        env.pop("HORIZUN_MSPROJECT_TEST_OPEN_DOCUMENTS", None)
+        if open_documents is not None or raw is not None:
+            env["HORIZUN_MSPROJECT_TEST_OPEN_DOCUMENTS"] = raw if raw is not None else json.dumps(open_documents)
         self.p = subprocess.Popen([str(EXE)], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                   stderr=subprocess.DEVNULL, text=True, encoding="utf-8", bufsize=1, env=env)
         self.i = 0
@@ -89,6 +90,8 @@ def doc(name: str, full: str | None, active: bool = False, saved: bool = True, s
 
 
 with tempfile.TemporaryDirectory() as tmp:
+    # The server reports long paths; on CI the temp folder comes as a short 8.3 name (RUNNER~1).
+    tmp = str(Path(tmp).resolve())
     a = str(Path(tmp) / "Obra A.xml")
     b = str(Path(tmp) / "Obra B.xml")
     c = str(Path(tmp) / "Obra C.xml")
@@ -96,7 +99,7 @@ with tempfile.TemporaryDirectory() as tmp:
     for path, name in ((a, "Obra A"), (b, "Obra B"), (c, "Obra C")):
         ok, opened = seed.call("project_open", path=path, create=True, name=name, startDate="2026-12-07")
         seed.call("tasks_write", handle=opened["handle"],
-                  operations=[{"op": "add", "name": f"{name} tarea", "duration": "2d"}])
+                  ops=[{"op": "create", "name": f"{name} tarea", "duration": "2d"}])
         seed.call("project_save", handle=opened["handle"], op="save")
     seed.close()
 
@@ -136,34 +139,61 @@ with tempfile.TemporaryDirectory() as tmp:
         finally:
             s.close()
 
-    scenario("one saved schedule open", {"windows": 1, "documents": [doc("Obra A.xml", a, active=True)]}, a, [])
+    scenario("one saved schedule open", {"instances": 1, "documents": [doc("Obra A.xml", a, active=True)]}, a, [])
     scenario("one schedule with unsaved changes",
-             {"windows": 1, "documents": [doc("Obra A.xml", a, active=True, saved=False)]}, a, [],
+             {"instances": 1, "documents": [doc("Obra A.xml", a, active=True, saved=False)]}, a, [],
              notes=["unsaved changes"])
     scenario("one master project with subprojects",
-             {"windows": 1, "documents": [doc("Obra A.xml", a, active=True, subprojects=2)]}, a, [],
+             {"instances": 1, "documents": [doc("Obra A.xml", a, active=True, subprojects=2)]}, a, [],
              notes=["master project with 2 inserted subprojects"])
     scenario("two schedules open: refused with both, the one in front marked",
-             {"windows": 1, "documents": [doc("Obra A.xml", a), doc("Obra B.xml", b, active=True)]}, None,
-             ["2 schedules are open", "Obra A.xml", "Obra B.xml", "in front", "Ask which one"])
+             {"instances": 1, "documents": [doc("Obra A.xml", a), doc("Obra B.xml", b, active=True)]}, None,
+             ["2 schedules are open", "Obra A.xml", "Obra B.xml", "in front", "Ask which one",
+              f"If the user means the one in front, pass path '{b}'"])
+    scenario("a file plus the blank schedule Project opens with: the file is chosen",
+             {"instances": 1, "documents": [doc("Proyecto1", "Proyecto1"), doc("Obra A.xml", a, active=True)]}, a, [])
+    scenario("a file plus a never-saved schedule with work in it: refused",
+             {"instances": 1, "documents": [doc("Proyecto1", "Proyecto1", active=True, saved=False),
+                                            doc("Obra A.xml", a)]}, None,
+             ["2 schedules are open", "Proyecto1", "unsaved"])
     scenario("three schedules open, one unsaved",
-             {"windows": 1, "documents": [doc("Obra A.xml", a), doc("Obra B.xml", b, saved=False),
+             {"instances": 1, "documents": [doc("Obra A.xml", a), doc("Obra B.xml", b, saved=False),
                                           doc("Obra C.xml", c, active=True)]}, None,
              ["3 schedules are open", "Obra C.xml", "unsaved changes"])
-    scenario("one schedule never saved", {"windows": 1, "documents": [doc("Proyecto1", "Proyecto1", active=True)]},
+    scenario("one schedule never saved", {"instances": 1, "documents": [doc("Proyecto1", "Proyecto1", active=True)]},
              None, ["never been saved", "Proyecto1"])
     scenario("one schedule in Project Online",
-             {"windows": 1, "documents": [doc("Obra", "<>\\Obra", active=True)]}, None, ["Project Online"])
-    scenario("two Project instances", {"windows": 2, "documents": [doc("Obra A.xml", a, active=True)]}, None,
-             ["2 separate instances", "Obra A.xml"])
-    scenario("Project not running", {"windows": 0, "documents": []}, None, ["No schedule is open"])
+             {"instances": 1, "documents": [doc("Obra", "<>\\Obra", active=True)]}, None, ["Project Online"])
+    scenario("two Project instances (one may be hidden)", {"instances": 2, "documents": [doc("Obra A.xml", a, active=True)]},
+             None, ["2 separate instances", "Obra A.xml"])
+    scenario("Project not running", {"instances": 0, "documents": []}, None, ["No schedule is open"])
 
     print("a path still wins over what Project has open")
-    s = Mcp({"windows": 1, "documents": [doc("Obra A.xml", a), doc("Obra B.xml", b, active=True)]})
+    s = Mcp({"instances": 1, "documents": [doc("Obra A.xml", a), doc("Obra B.xml", b, active=True)]})
     ok, opened = s.call("project_open", path=c, mode="readonly")
     check("project_open with a path opens that path", ok and opened.get("path") == c, str(opened)[:200])
+    ok, opened = s.call("project_open", path=b, mode="readonly")
+    joined = " ".join(opened.get("notes", [])) if ok else str(opened)
+    check("a path chosen from the list still warns it is open in Project", ok and "also open in Microsoft Project" in joined, joined)
+    ok, opened = s.call("project_open", path=c, mode="readonly")
+    joined = " ".join(opened.get("notes", [])) if ok else str(opened)
+    check("a path not open in Project gets no such warning", ok and "also open in Microsoft Project" not in joined, joined)
     ok, err = s.call("project_open", create=True)
     check("create=true without a path is refused", not ok and "create=true needs the path" in str(err), str(err)[:200])
+    s.close()
+
+    print("a path with unsaved changes in Project gets the warning")
+    s = Mcp({"instances": 1, "documents": [doc("Obra A.xml", a, saved=False), doc("Obra B.xml", b, active=True)]})
+    ok, opened = s.call("project_open", path=a, mode="readonly")
+    joined = " ".join(opened.get("notes", [])) if ok else str(opened)
+    check("explicit path: unsaved changes in Project are flagged", ok and "unsaved changes" in joined, joined)
+    s.close()
+
+    print("a malformed test description is reported, not a crash")
+    s = Mcp(None, raw="{not json")
+    ok, health = s.call("project_health")
+    problem = str((health.get("activeSchedule") or {}).get("problem")) if ok else str(health)
+    check("project_health still answers and says the description is not valid", ok and "not valid" in problem, problem)
     s.close()
 
     print("with automation off and nothing described, nothing is guessed")
