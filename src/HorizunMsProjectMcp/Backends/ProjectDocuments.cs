@@ -170,14 +170,10 @@ public static class ProjectDocuments
                 Marshal.ThrowExceptionForHR(CLSIDFromProgID(ProgId, out var clsid));
                 GetActiveObject(ref clsid, IntPtr.Zero, out app);
 
-                // The running-object table hands back whichever Project registered first. If that is a hidden
-                // automation instance and not the window the person is looking at, its documents are not theirs.
-                if (app.GetType().InvokeMember("Visible", BindingFlags.GetProperty, null, app, null) is false)
-                {
-                    throw new McpToolException(
-                        "The Microsoft Project that answered is a hidden automation instance, not the window a person "
-                        + "has open, so its documents were not read.");
-                }
+                // Application.Visible is no test of whose Project this is: a Project the person opened by hand, on
+                // screen, answers Visible=false (measured, 2026-12-08). A Project with no window at all is refused
+                // before this point (VisiblePids), and with more than one instance running ChooseActiveSchedule
+                // refuses to pick, so a hidden instance's documents are never taken for the person's.
             }
 
             projects = app.GetType().InvokeMember("Projects", BindingFlags.GetProperty, null, app, null)
