@@ -147,7 +147,7 @@ public static class ProjectDocuments
         thread.Start();
         if (!thread.Join(TimeSpan.FromSeconds(timeoutSeconds)))
         {
-            return (null, pids, $"Microsoft Project (PID {string.Join(", ", pids)}) did not answer within 15 seconds — "
+            return (null, pids, $"Microsoft Project (PID {string.Join(", ", pids)}) did not answer within {timeoutSeconds} seconds — "
                                 + "it may be showing a dialog. Nothing was changed in it.");
         }
 
@@ -399,7 +399,8 @@ public static class ProjectDocuments
                 Candidates = documents,
                 Problem = $"Microsoft Project is running as {projectInstances} separate instances (some may be hidden), and "
                           + "only one of them can be read, so which schedule is meant cannot be told. Pass the schedule's path, "
-                          + "or end the extra WINPROJ.EXE (projectPids in project_health lists them) and try again"
+                          + "or ask the user to close the extra Microsoft Project (a hidden one may be left over from "
+                          + "automation) and try again"
                           + (documents.Count > 0 ? $"; the instance that could be read has {Describe(documents)}." : "."),
             };
         }
