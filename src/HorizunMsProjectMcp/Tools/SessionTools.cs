@@ -39,9 +39,14 @@ public static class SessionTools
         + ".mpx, MSPDI .xml, Primavera .xer and .pmxml, Asta .pp and more, with no Microsoft Project needed. "
         + "Returns a fingerprint of the file; later writes revalidate it and refuse if the file changed on "
         + "disk in the meantime, so a stale handle can never overwrite somebody else's edits. "
-        + "Pass create=true to begin an empty schedule at that path instead of reading one.")]
+        + "Pass create=true to begin an empty schedule at that path instead of reading one. "
+        + "Omit path (or pass 'active') to open the schedule the user has open in Microsoft Project: it is used only "
+        + "when exactly one saved schedule is open there; otherwise the call is refused with the open schedules "
+        + "listed, so ask the user which one and pass its path. It reads the file on disk, so changes not yet "
+        + "saved in Project are not included (the result says so).")]
     public static OpenResult ProjectOpen(
-        [Description("Absolute path to the schedule file.")] string path,
+        [Description("Absolute path to the schedule file. Omit it, or pass 'active', for the schedule open in Microsoft Project.")]
+        string? path = null,
         [Description("'readwrite' (default) or 'readonly'. A read-only handle refuses every write tool.")]
         string mode = "readwrite",
         [Description("Start a new empty schedule instead of reading an existing file. Refuses to clobber an existing file.")]
@@ -49,6 +54,35 @@ public static class SessionTools
         [Description("Project name for a newly created schedule.")] string? name = null,
         [Description("Project start date for a newly created schedule, yyyy-MM-dd.")] string? startDate = null)
     {
+        var notes = new List<string>();
+        if (string.IsNullOrWhiteSpace(path) || path.Trim().Equals("active", StringComparison.OrdinalIgnoreCase))
+        {
+            if (create)
+            {
+                throw new McpToolException("create=true needs the path of the new schedule.");
+            }
+
+            var active = ProjectDocuments.ResolveActiveSchedule();
+            if (active.Path is null)
+            {
+                throw new McpToolException(active.Problem ?? "No schedule open in Microsoft Project could be chosen. Pass its path.");
+            }
+
+            path = active.Path;
+            notes.Add($"Opened the schedule open in Microsoft Project: '{active.Name}' ({active.Path}).");
+            if (active.Saved == false)
+            {
+                notes.Add("Microsoft Project has unsaved changes in this schedule. This handle has the file as last saved, "
+                          + "without them; save in Project and open it again to include them.");
+            }
+
+            if (active.Subprojects > 0)
+            {
+                notes.Add($"It is a master project with {active.Subprojects} inserted subprojects. This handle reads the master "
+                          + "file; open each subproject by its path to work on its tasks.");
+            }
+        }
+
         var full = create ? Guard.Path(path, "path") : Guard.ExistingFile(path, "path");
         var readOnly = mode.Trim().Equals("readonly", StringComparison.OrdinalIgnoreCase);
 
@@ -90,7 +124,6 @@ public static class SessionTools
             session.Dirty = true;
         }
 
-        var notes = new List<string>();
         if (create)
         {
             notes.Add(

@@ -21,7 +21,7 @@
     <ToolCommandName>horizun-msproject-mcp</ToolCommandName>
     <PackageOutputPath>$(MSBuildThisFileDirectory)../../nupkg</PackageOutputPath>
     <PackageId>HorizunMsProjectMcp</PackageId>
-    <Version>1.6.3</Version>
+    <Version>1.6.4</Version>
     <Authors>Horizun Group</Authors>
     <Company>HORIZUN GROUP S.A.S.</Company>
     <Copyright>Copyright (c) 2026 HORIZUN GROUP S.A.S.</Copyright>
@@ -35,7 +35,7 @@
     <RepositoryUrl>https://github.com/HorizunGroup/horizun-msproject-mcp</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
-    <PackageReleaseNotes>1.6.3 (1.6.2 was not published). Security: MPXJ.Net updated from 16.1.0 to 16.11.0, which fixes GHSA-5vvx-3h34-f3gj (high, XML external entity in the Merlin reader) and GHSA-7952-gx68-cjqr (moderate, path traversal in the P3 PRX and SureTrak STX readers). The server's own code is the same as 1.6.1. Also new: the Horizun icon, a README written for NuGet (a three-step install, example requests, requirements, and what leaves your PC), and a link to the project site. Full history: https://github.com/HorizunGroup/horizun-msproject-mcp/blob/main/CHANGELOG.md</PackageReleaseNotes>
+    <PackageReleaseNotes>1.6.4: the schedule open in Microsoft Project is no longer guessed. project_health marks the one in front and names activeSchedule; project_open without a path opens it only when exactly one saved schedule is open, and otherwise lists them so you can choose. Full history: https://github.com/HorizunGroup/horizun-msproject-mcp/blob/main/CHANGELOG.md</PackageReleaseNotes>
   </PropertyGroup>
 
   <ItemGroup>

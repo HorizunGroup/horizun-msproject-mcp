@@ -6,6 +6,22 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.6.4] - 2026-12-08
+
+### Fixed
+
+- The schedule open in Microsoft Project is no longer guessed. With several schedules open, the server had no way to
+  tell which one was meant. `project_health` now lists the schedules open in your own Project (`openDocuments`), marks
+  the one in front (`active`) and says what each one is: a file, never saved, or in Project Online, Project Server or
+  on the web, and whether it is a master project with subprojects. `activeSchedule` names the schedule to use, or says
+  why none can be chosen.
+- `project_open` without a path (or with `path='active'`) opens that schedule only when exactly one saved schedule is
+  open in a single Project window. With several schedules, several Project windows, a schedule that was never saved
+  or one in the cloud, it refuses and lists them so you can choose. It warns when Project has unsaved changes that
+  the file does not have yet.
+- Reading what Project has open never changes anything in it, and `HORIZUN_MSPROJECT_COM=off` keeps the server away
+  from Project entirely.
+
 ## [1.6.3] - 2026-12-04
 
 There is no 1.6.2: that version was not published.

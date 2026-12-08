@@ -25,6 +25,18 @@ public sealed record HealthReport
     public required ComProbeResult MicrosoftProject { get; init; }
     public required IReadOnlyDictionary<string, bool> Capabilities { get; init; }
     public required IReadOnlyList<string> Notes { get; init; }
+
+    /// <summary>The documents open in the user's own Microsoft Project, read without changing anything.
+    /// Null when they could not be read (automation off, Project not answering), with the reason beside it.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.Never)]
+    public IReadOnlyList<Backends.OpenProjectDocument>? OpenDocuments { get; init; }
+
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.Never)]
+    public string? OpenDocumentsReason { get; init; }
+
+    /// <summary>The schedule open in the user's Project when there is exactly one; otherwise why not.
+    /// project_open with no path opens this one.</summary>
+    public Backends.ActiveSchedule? ActiveSchedule { get; init; }
 }
 
 /// <summary>What is open and what it is costing, so housekeeping is visible before it bites.</summary>
@@ -75,6 +87,7 @@ public static class EnvironmentDoctor
         // proven to start, which means only under a deep probe.
         var backend = project is { Available: true, Launched: true } ? Backend.Com : Backend.Mpxj;
         var capabilities = DescribeCapabilities(backend, project);
+        var (openDocuments, _, openReason) = Backends.ProjectDocuments.ReadOpenDocuments();
 
         return new HealthReport
         {
@@ -87,6 +100,10 @@ public static class EnvironmentDoctor
             MicrosoftProject = project,
             Capabilities = capabilities,
             Notes = BuildNotes(project, deep, capabilities),
+            OpenDocuments = openDocuments,
+            OpenDocumentsReason = openReason,
+            ActiveSchedule = Backends.ProjectDocuments.ChooseActiveSchedule(
+                openDocuments, Backends.ProjectDocuments.ProjectWindowCount(), openReason) with { Candidates = Array.Empty<Backends.OpenProjectDocument>() },
         };
     }
 

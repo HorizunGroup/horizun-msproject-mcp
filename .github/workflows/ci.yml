@@ -78,6 +78,9 @@ jobs:
       - name: What the Comité de obra exercise found
         run: python tools/comite-obra-test.py
 
+      - name: The schedule open in Project is named, or refused with the list, never guessed
+        run: python tools/active-schedule-test.py
+
       # Hosted runners have no Microsoft Project, so this reports itself skipped here. It is run
       # locally, on a machine with Project, before every release (see CONTRIBUTING.md).
       - name: Microsoft Project as the scheduling engine
@@ -160,3 +163,6 @@ jobs:
 
       - name: What the Comité de obra exercise found
         run: python tools/comite-obra-test.py
+
+      - name: The schedule open in Project is named, or refused with the list, never guessed
+        run: python tools/active-schedule-test.py
