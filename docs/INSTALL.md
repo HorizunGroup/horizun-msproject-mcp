@@ -123,6 +123,7 @@ Environment variables, set in the client's configuration for the server (the `en
 |---|---|---|
 | `HORIZUN_MSPROJECT_ENGINE` | `auto` | `project` forces Microsoft Project to calculate dates, `internal` forces the built-in engine, `auto` uses Project wherever it is installed. |
 | `HORIZUN_MSPROJECT_COM_TIMEOUT_SECONDS` | `300` | How long one Project session may take before it counts as stuck — most often behind a dialog nobody can see. Raise it for very large schedules on slow machines. |
+| `HORIZUN_MSPROJECT_COM` | `on` | `off` stops the server from reading which schedules are open in your Microsoft Project (`project_health`, and `project_open` to find the schedule or warn that the file is also open there). |
 | `HORIZUN_MSPROJECT_DEBUG_DIR` | — | A folder where each calculation leaves the file handed to Project, the file it returned, and the timings. For diagnosing a date that looks wrong. |
 
 ## Verify it

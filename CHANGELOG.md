@@ -6,6 +6,28 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.6.4] - 2026-12-08
+
+### Fixed
+
+- Microsoft Project starts for automation again where it failed with 0x80080005 after about a minute. Project's
+  own COM registration starts WINPROJ.EXE with nothing but `-Embedding` (Excel and Word add `/automation`); current
+  Project builds then open their ordinary window and never register with COM, so Windows gives up (System log event
+  10010). With no Project running, the server now starts it itself with `/automation -Embedding`, hidden, and
+  connects as soon as it registers (about 2 s); COM activation stays as the fallback.
+- The schedule open in Microsoft Project is no longer guessed. With several schedules open, the server had no way to
+  tell which one was meant. `project_health` now lists the schedules open in your own Project (`openDocuments`), marks
+  the one in front (`active`) and says what each one is: a file, never saved, or in Project Online, Project Server or
+  on the web, and whether it is a master project with subprojects. `activeSchedule` names the schedule to use, or says
+  why none can be chosen.
+- `project_open` without a path (or with `path='active'`) opens that schedule only when exactly one saved schedule is
+  open and only one Project is running. With several schedules, more than one Project process (a hidden one
+  included), a schedule that was never saved or one in the cloud, it refuses and lists them so you can choose; when
+  one is in front, the message gives its path. The blank schedule Project starts with is not counted.
+- When the file `project_open` opens is also open in Project, the result says so, and warns when Project has unsaved
+  changes the file does not have yet. This holds for a path you pass as well.
+- Reading what Project has open never changes anything in it. `HORIZUN_MSPROJECT_COM=off` turns that reading off.
+
 ## [1.6.3] - 2026-12-04
 
 There is no 1.6.2: that version was not published.

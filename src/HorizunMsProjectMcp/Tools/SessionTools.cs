@@ -39,9 +39,14 @@ public static class SessionTools
         + ".mpx, MSPDI .xml, Primavera .xer and .pmxml, Asta .pp and more, with no Microsoft Project needed. "
         + "Returns a fingerprint of the file; later writes revalidate it and refuse if the file changed on "
         + "disk in the meantime, so a stale handle can never overwrite somebody else's edits. "
-        + "Pass create=true to begin an empty schedule at that path instead of reading one.")]
+        + "Pass create=true to begin an empty schedule at that path instead of reading one. "
+        + "Omit path (or pass 'active') to open the schedule the user has open in Microsoft Project: it is used only "
+        + "when exactly one saved schedule is open there; otherwise the call is refused with the open schedules "
+        + "listed, so ask the user which one and pass its path. It reads the file on disk, so changes not yet "
+        + "saved in Project are not included (the result says so).")]
     public static OpenResult ProjectOpen(
-        [Description("Absolute path to the schedule file.")] string path,
+        [Description("Absolute path to the schedule file. Omit it, or pass 'active', for the schedule open in Microsoft Project.")]
+        string? path = null,
         [Description("'readwrite' (default) or 'readonly'. A read-only handle refuses every write tool.")]
         string mode = "readwrite",
         [Description("Start a new empty schedule instead of reading an existing file. Refuses to clobber an existing file.")]
@@ -49,7 +54,45 @@ public static class SessionTools
         [Description("Project name for a newly created schedule.")] string? name = null,
         [Description("Project start date for a newly created schedule, yyyy-MM-dd.")] string? startDate = null)
     {
+        var notes = new List<string>();
+        IReadOnlyList<OpenProjectDocument>? openInProject = null;
+        if (string.IsNullOrWhiteSpace(path) || path.Trim().Equals("active", StringComparison.OrdinalIgnoreCase))
+        {
+            if (create)
+            {
+                throw new McpToolException("create=true needs the path of the new schedule.");
+            }
+
+            var active = ProjectDocuments.ResolveActiveSchedule();
+            if (active.Path is null)
+            {
+                throw new McpToolException(active.Problem ?? "No schedule open in Microsoft Project could be chosen. Pass its path.");
+            }
+
+            path = active.Path;
+            notes.Add($"Opened the schedule you have open in Microsoft Project: '{active.Name}' ({active.Path}).");
+            openInProject = active.Candidates;
+        }
+
         var full = create ? Guard.Path(path, "path") : Guard.ExistingFile(path, "path");
+        if (!create)
+        {
+            // A path chosen from the list still gets the warnings: Project may hold changes the file lacks. Only a
+            // short look: this is a warning, and a Project stuck on a dialog must not hold the open up.
+            if (openInProject is null)
+            {
+                var (documents, _, reason) = ProjectDocuments.ReadOpenDocuments(timeoutSeconds: 3);
+                openInProject = documents;
+                if (documents is null && reason is not null && ProjectDocuments.ProjectInstanceCount() > 0
+                    && !ProjectDocuments.ComDisabled)
+                {
+                    notes.Add($"Could not check whether this file is also open in Microsoft Project: {reason}");
+                }
+            }
+
+            notes.AddRange(ProjectDocuments.NotesForFileOpenInProject(full, openInProject));
+        }
+
         var readOnly = mode.Trim().Equals("readonly", StringComparison.OrdinalIgnoreCase);
 
         ProjectFile project;
@@ -90,7 +133,6 @@ public static class SessionTools
             session.Dirty = true;
         }
 
-        var notes = new List<string>();
         if (create)
         {
             notes.Add(
@@ -103,9 +145,13 @@ public static class SessionTools
                 notes.Add("The file opened but contains no tasks.");
             }
 
+            var openThere = ProjectDocuments.NotesForFileOpenInProject(full, openInProject).Count > 0;
             notes.Add(
                 "Imported schedule: its dates are the ones Microsoft Project computed, and writes will "
-                + "not silently reschedule it. Microsoft Project recalculates when it next opens the file. "
+                + "not silently reschedule it. "
+                + (openThere
+                    ? "Project keeps showing its own copy: close and reopen the file there to see changes saved here. "
+                    : "Microsoft Project recalculates when it next opens the file. ")
                 + "To use this server's own critical-path engine instead, call schedule_update with "
                 + "op='recalculate' — read its warning first.");
         }

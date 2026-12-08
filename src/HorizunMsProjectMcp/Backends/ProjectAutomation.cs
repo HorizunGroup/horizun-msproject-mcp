@@ -193,6 +193,16 @@ public static class ProjectAutomation
     /// </summary>
     private static object? Start(Type type)
     {
+        // Project's own COM registration starts WINPROJ.EXE with nothing but -Embedding: unlike Excel and Word, its
+        // LocalServer32 carries no /automation. Started that way, current Project builds open their ordinary visible
+        // window and never register with COM, so CoCreateInstance ends in 0x80080005 after the DCOM timeout (event
+        // 10010). Started with /automation it comes up hidden and registers in about two seconds. So when no Project
+        // is running, start it that way; COM activation stays as the fallback when the executable cannot be found.
+        if (RunningPids().Count == 0 && ProjectExecutable() is { } exe)
+        {
+            return StartForAutomation(exe);
+        }
+
         const int ServerExecFailure = unchecked((int)0x80080005);
         for (var attempt = 1; ; attempt++)
         {
@@ -217,6 +227,87 @@ public static class ProjectAutomation
                     + "close it normally, and try again; project_health with deep=true checks it.");
             }
         }
+    }
+
+    /// <summary>WINPROJ.EXE as Project's COM registration names it, or null when it cannot be read or is missing.</summary>
+    internal static string? ProjectExecutable()
+    {
+        try
+        {
+            Marshal.ThrowExceptionForHR(CLSIDFromProgID(ProgId, out var clsid));
+            using var key = Microsoft.Win32.Registry.ClassesRoot.OpenSubKey($@"CLSID\{{{clsid}}}\LocalServer32");
+            var command = (key?.GetValue(null) as string)?.Trim();
+            if (string.IsNullOrEmpty(command))
+            {
+                return null;
+            }
+
+            string path;
+            if (command.StartsWith('"'))
+            {
+                var close = command.IndexOf('"', 1);
+                path = close > 1 ? command[1..close] : command.Trim('"');
+            }
+            else
+            {
+                var end = command.IndexOf(".exe", StringComparison.OrdinalIgnoreCase);
+                path = end > 0 ? command[..(end + 4)] : command;
+            }
+
+            path = Environment.ExpandEnvironmentVariables(path);
+            return File.Exists(path) ? path : null;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Starts WINPROJ.EXE /automation -Embedding, hidden, and waits for it to register with COM. If it
+    /// does not within a minute it is stuck (a dialog nobody can see): this start launched it, so it is closed
+    /// and the error names it.</summary>
+    private static object StartForAutomation(string exe)
+    {
+        var info = new ProcessStartInfo(exe, "/automation -Embedding")
+        {
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            WindowStyle = ProcessWindowStyle.Hidden,
+        };
+        using var process = Process.Start(info)
+                            ?? throw new McpToolException($"Microsoft Project ({exe}) did not start.");
+        var clock = Stopwatch.StartNew();
+        while (clock.Elapsed < TimeSpan.FromSeconds(60))
+        {
+            if (ActiveInstance() is { } app)
+            {
+                return app;
+            }
+
+            if (process.HasExited)
+            {
+                throw new McpToolException(
+                    $"Microsoft Project ({exe}) started for automation and closed again (exit code {process.ExitCode}) "
+                    + "before it could be used. Open Project once by hand to see whether it asks for something "
+                    + "(activation, a license, a repair), then try again.");
+            }
+
+            Thread.Sleep(200);
+        }
+
+        try
+        {
+            process.Kill();
+        }
+        catch
+        {
+            // Already gone.
+        }
+
+        throw new McpToolException(
+            $"Microsoft Project started for automation (PID {process.Id}) but did not become available within 60 "
+            + "seconds, most likely held by a dialog nobody can see; this server started it and closed it. Open "
+            + "Project once by hand, answer what it asks (document recovery, activation), close it and try again.");
     }
 
     private static object? ActiveInstance()
