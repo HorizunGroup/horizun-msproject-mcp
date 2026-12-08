@@ -70,15 +70,26 @@ public static class SessionTools
             }
 
             path = active.Path;
-            notes.Add($"Opened the schedule open in Microsoft Project: '{active.Name}' ({active.Path}).");
+            notes.Add($"Opened the schedule you have open in Microsoft Project: '{active.Name}' ({active.Path}).");
             openInProject = active.Candidates;
         }
 
         var full = create ? Guard.Path(path, "path") : Guard.ExistingFile(path, "path");
         if (!create)
         {
-            // A path chosen from the list still gets the warnings: Project may hold changes the file lacks.
-            openInProject ??= ProjectDocuments.ReadOpenDocuments().Documents;
+            // A path chosen from the list still gets the warnings: Project may hold changes the file lacks. Only a
+            // short look: this is a warning, and a Project stuck on a dialog must not hold the open up.
+            if (openInProject is null)
+            {
+                var (documents, _, reason) = ProjectDocuments.ReadOpenDocuments(timeoutSeconds: 3);
+                openInProject = documents;
+                if (documents is null && reason is not null && ProjectDocuments.ProjectInstanceCount() > 0
+                    && !ProjectDocuments.ComDisabled)
+                {
+                    notes.Add($"Could not check whether this file is also open in Microsoft Project: {reason}");
+                }
+            }
+
             notes.AddRange(ProjectDocuments.NotesForFileOpenInProject(full, openInProject));
         }
 
@@ -134,9 +145,13 @@ public static class SessionTools
                 notes.Add("The file opened but contains no tasks.");
             }
 
+            var openThere = ProjectDocuments.NotesForFileOpenInProject(full, openInProject).Count > 0;
             notes.Add(
                 "Imported schedule: its dates are the ones Microsoft Project computed, and writes will "
-                + "not silently reschedule it. Microsoft Project recalculates when it next opens the file. "
+                + "not silently reschedule it. "
+                + (openThere
+                    ? "Project keeps showing its own copy: close and reopen the file there to see changes saved here. "
+                    : "Microsoft Project recalculates when it next opens the file. ")
                 + "To use this server's own critical-path engine instead, call schedule_update with "
                 + "op='recalculate' — read its warning first.");
         }

@@ -23,5 +23,5 @@ public static class HealthTool
             "Launch the Microsoft Project COM server for real instead of only inspecting its registration. "
             + "Starts Project and closes it again. Defaults to false.")]
         bool deep = false)
-        => EnvironmentDoctor.Run(deep);
+        => EnvironmentDoctor.Run(deep, includeOpenDocuments: true);
 }

@@ -88,7 +88,8 @@ public static class ProjectDocuments
     /// saved or closed, never quit, and every COM reference released. Null with a reason when they
     /// cannot be read; an empty list when Project is not running.
     /// </summary>
-    public static (IReadOnlyList<OpenProjectDocument>? Documents, IReadOnlyList<int> Pids, string? Reason) ReadOpenDocuments()
+    public static (IReadOnlyList<OpenProjectDocument>? Documents, IReadOnlyList<int> Pids, string? Reason) ReadOpenDocuments(
+        int timeoutSeconds = 15)
     {
         if (ComDisabled && TestOpenDocuments() is { } fake)
         {
@@ -144,7 +145,7 @@ public static class ProjectDocuments
         };
         thread.SetApartmentState(ApartmentState.STA);
         thread.Start();
-        if (!thread.Join(TimeSpan.FromSeconds(15)))
+        if (!thread.Join(TimeSpan.FromSeconds(timeoutSeconds)))
         {
             return (null, pids, $"Microsoft Project (PID {string.Join(", ", pids)}) did not answer within 15 seconds — "
                                 + "it may be showing a dialog. Nothing was changed in it.");
@@ -303,13 +304,16 @@ public static class ProjectDocuments
     private static List<int> Processes(Func<Process, bool> keep)
     {
         var pids = new List<int>();
+        // Only this Windows session's: another user's Project on a shared or remote-desktop PC is not reachable
+        // through this session's running-object table and is none of this server's business.
+        var session = Process.GetCurrentProcess().SessionId;
         foreach (var process in Process.GetProcessesByName(ProcessName))
         {
             using (process)
             {
                 try
                 {
-                    if (keep(process))
+                    if (process.SessionId == session && keep(process))
                     {
                         pids.Add(process.Id);
                     }
@@ -394,26 +398,23 @@ public static class ProjectDocuments
             {
                 Candidates = documents,
                 Problem = $"Microsoft Project is running as {projectInstances} separate instances (some may be hidden), and "
-                          + "only one of them can be read, so which schedule is meant cannot be told. Pass the schedule's path"
+                          + "only one of them can be read, so which schedule is meant cannot be told. Pass the schedule's path, "
+                          + "or end the extra WINPROJ.EXE (projectPids in project_health lists them) and try again"
                           + (documents.Count > 0 ? $"; the instance that could be read has {Describe(documents)}." : "."),
             };
         }
 
         // The blank "Project1" a fresh Project opens with is nobody's schedule: never saved and never touched.
-        var real = documents.Count > 1
-            ? documents.Where(d => !(d.Kind == "unsaved" && d.Saved == true)).ToList()
-            : documents.ToList();
-        if (real.Count == 0)
-        {
-            real = documents.ToList();
-        }
-
+        var real = documents.Where(d => !(d.Kind == "unsaved" && d.Saved == true)).ToList();
         if (real.Count == 0)
         {
             return new ActiveSchedule
             {
+                Candidates = documents,
                 Problem = (reason is not null && projectInstances == 0 ? reason + " " : "")
-                          + "No schedule is open in Microsoft Project. Pass the schedule's path.",
+                          + "No schedule is open in Microsoft Project"
+                          + (documents.Count > 0 ? " (only the blank one Project starts with)" : "")
+                          + ". Ask the user to open it in Project, or pass the schedule's path.",
             };
         }
 
@@ -427,7 +428,9 @@ public static class ProjectDocuments
                           + "Ask which one and pass its path."
                           + (active is { Kind: "file" }
                               ? $" If the user means the one in front, pass path '{active.FullName}'."
-                              : ""),
+                              : active is not null
+                                  ? $" The one in front, '{active.Name}', has no file yet: it must be saved in Project first."
+                                  : ""),
             };
         }
 
@@ -463,9 +466,9 @@ public static class ProjectDocuments
         };
 
         static string Describe(IReadOnlyList<OpenProjectDocument> docs) => string.Join("; ", docs.Select(d =>
-            $"'{d.Name}' ({(d.Kind == "file" ? d.FullName : d.Kind)}"
+            $"'{d.Name}' ({(d.Kind == "file" ? d.FullName : d.Kind == "unsaved" ? "never saved" : "in the cloud")}"
             + (d.Active ? ", in front" : "")
-            + (d.Saved == false ? ", unsaved changes" : "")
+            + (d.Saved == false && d.Kind != "unsaved" ? ", unsaved changes" : "")
             + (d.Subprojects > 0 ? $", master with {d.Subprojects} subprojects" : "")
             + ")"));
     }

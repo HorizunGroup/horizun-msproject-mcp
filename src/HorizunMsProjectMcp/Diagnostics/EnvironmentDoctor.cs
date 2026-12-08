@@ -79,7 +79,9 @@ public static class EnvironmentDoctor
         ?? typeof(EnvironmentDoctor).Assembly.GetName().Version?.ToString(3)
         ?? "unknown";
 
-    public static HealthReport Run(bool deep)
+    /// <param name="includeOpenDocuments">Only project_health reads what the user's Project has open; the tools
+    /// that just need the capabilities must not attach to it.</param>
+    public static HealthReport Run(bool deep, bool includeOpenDocuments = false)
     {
         var project = deep ? ComProbe.Launch() : ComProbe.Inspect();
 
@@ -87,7 +89,9 @@ public static class EnvironmentDoctor
         // proven to start, which means only under a deep probe.
         var backend = project is { Available: true, Launched: true } ? Backend.Com : Backend.Mpxj;
         var capabilities = DescribeCapabilities(backend, project);
-        var (openDocuments, _, openReason) = Backends.ProjectDocuments.ReadOpenDocuments();
+        var (openDocuments, _, openReason) = includeOpenDocuments
+            ? Backends.ProjectDocuments.ReadOpenDocuments()
+            : (null, Array.Empty<int>(), null);
 
         return new HealthReport
         {
@@ -102,8 +106,11 @@ public static class EnvironmentDoctor
             Notes = BuildNotes(project, deep, capabilities),
             OpenDocuments = openDocuments,
             OpenDocumentsReason = openReason,
-            ActiveSchedule = Backends.ProjectDocuments.ChooseActiveSchedule(
-                openDocuments, Backends.ProjectDocuments.ProjectInstanceCount(), openReason) with { Candidates = Array.Empty<Backends.OpenProjectDocument>() },
+            ActiveSchedule = includeOpenDocuments
+                ? Backends.ProjectDocuments.ChooseActiveSchedule(
+                    openDocuments, Backends.ProjectDocuments.ProjectInstanceCount(), openReason)
+                  with { Candidates = Array.Empty<Backends.OpenProjectDocument>() }
+                : null,
         };
     }
 

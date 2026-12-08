@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Which schedule is "the one I have open in Project": named without ambiguity, or refused with the list.
 
-Reported 8-dec: with schedules open in Microsoft Project the agent could not tell which one was
+With schedules open in Microsoft Project the agent could not tell which one was
 active. project_health now marks the document in front and names activeSchedule; project_open with no
 path (or path='active') opens it only when exactly one saved schedule is open, and otherwise refuses
 with the candidates. No test may attach to a Project a person is using, so what Project has open is
@@ -129,7 +129,7 @@ with tempfile.TemporaryDirectory() as tmp:
                 if expect_path:
                     check(f"{label} opens it", ok and opened.get("path") == expect_path, str(opened)[:300])
                     joined = " ".join(opened.get("notes", [])) if ok else ""
-                    check(f"{label} says which schedule it took", ok and "Opened the schedule open in Microsoft Project" in joined, joined)
+                    check(f"{label} says which schedule it took", ok and "Opened the schedule you have open in Microsoft Project" in joined, joined)
                     for word in notes:
                         check(f"{label} notes '{word}'", word in joined, joined)
                 else:
@@ -155,13 +155,17 @@ with tempfile.TemporaryDirectory() as tmp:
     scenario("a file plus a never-saved schedule with work in it: refused",
              {"instances": 1, "documents": [doc("Proyecto1", "Proyecto1", active=True, saved=False),
                                             doc("Obra A.xml", a)]}, None,
-             ["2 schedules are open", "Proyecto1", "unsaved"])
+             ["2 schedules are open", "Proyecto1", "never saved", "has no file yet"])
     scenario("three schedules open, one unsaved",
              {"instances": 1, "documents": [doc("Obra A.xml", a), doc("Obra B.xml", b, saved=False),
                                           doc("Obra C.xml", c, active=True)]}, None,
              ["3 schedules are open", "Obra C.xml", "unsaved changes"])
-    scenario("one schedule never saved", {"instances": 1, "documents": [doc("Proyecto1", "Proyecto1", active=True)]},
+    scenario("one schedule never saved, with work in it",
+             {"instances": 1, "documents": [doc("Proyecto1", "Proyecto1", active=True, saved=False)]},
              None, ["never been saved", "Proyecto1"])
+    scenario("only the blank schedule Project starts with",
+             {"instances": 1, "documents": [doc("Proyecto1", "Proyecto1", active=True)]},
+             None, ["No schedule is open", "only the blank one"])
     scenario("one schedule in Project Online",
              {"instances": 1, "documents": [doc("Obra", "<>\\Obra", active=True)]}, None, ["Project Online"])
     scenario("two Project instances (one may be hidden)", {"instances": 2, "documents": [doc("Obra A.xml", a, active=True)]},
@@ -175,6 +179,8 @@ with tempfile.TemporaryDirectory() as tmp:
     ok, opened = s.call("project_open", path=b, mode="readonly")
     joined = " ".join(opened.get("notes", [])) if ok else str(opened)
     check("a path chosen from the list still warns it is open in Project", ok and "also open in Microsoft Project" in joined, joined)
+    check("and does not promise Project will recalculate on open", ok and "recalculates when it next opens" not in joined
+          and "keeps showing its own copy" in joined, joined)
     ok, opened = s.call("project_open", path=c, mode="readonly")
     joined = " ".join(opened.get("notes", [])) if ok else str(opened)
     check("a path not open in Project gets no such warning", ok and "also open in Microsoft Project" not in joined, joined)
