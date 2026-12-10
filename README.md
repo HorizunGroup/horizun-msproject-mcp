@@ -2,6 +2,7 @@
 
 [![build and test](https://github.com/HorizunGroup/horizun-msproject-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/HorizunGroup/horizun-msproject-mcp/actions/workflows/ci.yml)
 [![NuGet](https://img.shields.io/nuget/v/HorizunMsProjectMcp.svg)](https://www.nuget.org/packages/HorizunMsProjectMcp)
+[![HorizunGroup/horizun-msproject-mcp MCP server](https://glama.ai/mcp/servers/HorizunGroup/horizun-msproject-mcp/badges/score.svg)](https://glama.ai/mcp/servers/HorizunGroup/horizun-msproject-mcp)
 
 An MCP server for Microsoft Project schedules. Connect it to Claude, Codex or another MCP client
 and ask about a `.mpp`, an MSPDI `.xml` or a Primavera `.xer` the way you would ask a planner:
@@ -19,6 +20,10 @@ Made by [Horizun Group](https://horizunhub.com/ia/). MIT licence. *[Español](RE
 <!-- The registry verifies ownership by finding that name in the published package's README.
      The README packed into the NuGet package is packaging/nuget/README.md, which carries the
      same marker; packaging-test.py checks both. -->
+
+## Try it on Glama
+
+The [Glama listing](https://glama.ai/mcp/servers/HorizunGroup/horizun-msproject-mcp) shows the server's tools and its quality score, and lets you try it in the [MCP Inspector](https://glama.ai/mcp/inspector).
 
 ## Install in three steps
 
