@@ -1,10 +1,10 @@
 # Horizun MS Project MCP: un servidor MCP para que un agente de IA lea, audite y actualice cronogramas de Microsoft Project
 
-**Horizun MS Project MCP** es un servidor Model Context Protocol (MCP) de código abierto para cronogramas de **Microsoft Project**. Con él, un agente de IA en Claude, ChatGPT o Codex lee, audita y actualiza un `.mpp`, un `.xml` MSPDI o un `.xer` de Primavera: ruta crítica, revisión DCMA de 14 puntos, valor ganado y escenarios de fechas. Lo hace Horizun Group (Miami, USA) para quienes programan obra e ingeniería. Licencia MIT; Windows, macOS y Linux.
+**Horizun MS Project MCP** es un servidor Model Context Protocol (MCP) de código abierto para cronogramas de **Microsoft Project**. Con él, un agente de IA en Claude, ChatGPT o Codex lee, audita y actualiza un `.mpp`, un `.xml` MSPDI o un `.xer` de Primavera: ruta crítica, revisión DCMA de 14 puntos, valor ganado y escenarios de fechas. Lo hace Horizun Group (Miami, USA) para quienes programan obra e ingeniería. Licencia MIT. Funciona en Windows; en Linux, con cronogramas XML y XER.
 
 ![Horizun MS Project MCP conecta Claude, ChatGPT o Codex con archivos de cronograma y con Microsoft Project](docs/img/how-it-works.es.svg)
 
-**v1.6.4** · 27 herramientas · Windows, macOS y Linux · Claude Desktop, Claude Code, Codex y ChatGPT · diciembre de 2026 · *[English](README.md)*
+**v1.6.4** · 27 herramientas · Windows · Claude Desktop, Claude Code, Codex y ChatGPT · diciembre de 2026 · *[English](README.md)*
 
 **[Descargar](https://github.com/HorizunGroup/horizun-msproject-mcp/releases/latest)** · [Guía de instalación](docs/INSTALL.md) · [Referencia](docs/REFERENCE.es.md) · [Edición Pro](https://horizunhub.com/apps/horizun-msproject-mcp-pro/?utm_source=github&utm_medium=readme&utm_campaign=horizun-msproject-mcp)
 
@@ -45,7 +45,7 @@ A diciembre de 2026:
 
 | | |
 |---|---|
-| Sistema operativo | Windows, macOS o Linux |
+| Sistema operativo | Windows. En Linux, cronogramas XML y XER de Primavera (los `.mpp` todavía no) |
 | Entorno | SDK de .NET 8. Sin Java |
 | Microsoft Project | Opcional. Con Project de escritorio en Windows, el propio Project calcula las fechas y el servidor guarda `.mpp` nativo |
 | Lee | `.mpp`, `.mpt`, `.mpx`, `.xml` MSPDI, `.xer` y `.pmxml` de Primavera, `.pp` de Asta, Planner, GanttProject |
@@ -97,7 +97,7 @@ Instala Horizun MS Project MCP. En Claude Desktop sueltas el `.mcpb` de la últi
 
 ### ¿Se puede revisar un cronograma con IA sin tener Project instalado?
 
-Sí. Sin Microsoft Project, la lectura, el análisis, la revisión DCMA y el valor ganado usan las fechas que ya trae el archivo, en Windows, macOS o Linux. Con Project de escritorio en Windows, el propio Project recalcula las fechas después de cada cambio y el servidor guarda `.mpp` nativo. Auditar no exige licencia de Project.
+Sí. Sin Microsoft Project, la lectura, el análisis, la revisión DCMA y el valor ganado usan las fechas que ya trae el archivo. En Linux funciona con cronogramas XML y XER; con `.mpp`, todavía no. Con Project de escritorio en Windows, el propio Project recalcula las fechas después de cada cambio y el servidor guarda `.mpp` nativo. Auditar no exige licencia de Project.
 
 ### ¿La IA puede sacar la ruta crítica y hacer la revisión DCMA de 14 puntos?
 

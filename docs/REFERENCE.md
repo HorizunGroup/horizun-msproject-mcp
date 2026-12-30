@@ -230,8 +230,8 @@ on the document you had active.
 
 MPXJ reads and writes schedule files but does not *schedule* them, so there is also a critical-path
 engine of its own — forward and backward pass, total and free float, all four relation types, lag,
-constraints, deadlines, actual dates, and each task's working calendar. It is what runs on macOS,
-Linux, and Windows machines without Project.
+constraints, deadlines, actual dates, and each task's working calendar. It is what runs on Linux
+and on Windows machines without Project.
 
 > ### ⚠️ That engine is not Microsoft Project's scheduler
 >
@@ -283,8 +283,8 @@ python tools/project-engine-test.py  # 29 checks, Microsoft Project as the engin
 Linux. With Microsoft Project installed the suites run with Project calculating the dates, and
 `project-engine-test.py` compares the server against Project doing the same thing by hand — dates,
 progress and summaries, task by task — and checks that a Project you have open is left exactly as it
-was. The Linux job is the evidence for the headline claim: it runs on a machine with no
-JVM and no Microsoft Project.
+was. The Linux job runs on a machine with no JVM and no Microsoft Project; it does not open a
+`.mpp`, which on Linux closes the server for now.
 
 The acceptance suite builds a construction schedule from nothing and asserts the contracts above:
 that a dry run commits nothing, that a cycle is refused before it is applied, that a write to an

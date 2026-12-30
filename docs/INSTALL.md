@@ -21,7 +21,7 @@ You can keep using Project while the server works. Project only runs one copy at
 time, so the server works inside yours: it never hides your window, never recalculates
 or closes your documents, and only touches a temporary copy it opens itself.
 
-Windows, macOS and Linux all work for reading, analysis and the built-in engine.
+Windows works with every format. On Linux, XML and XER schedules work; opening a `.mpp` closes the server, so convert it to XML first. macOS has not been tested.
 Microsoft Project exists only on Windows, so its dates and writing a native `.mpp`
 are Windows-only.
 
