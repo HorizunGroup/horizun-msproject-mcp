@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 400" width="900" height="400" role="img" aria-label="Le pides a Claude, ChatGPT o Codex con tus palabras. Horizun MS Project MCP, con 27 herramientas, lee archivos de cronograma (.mpp, .xml MSPDI, .xer de Primavera) en cualquier sistema operativo y, donde está Microsoft Project, deja que Project calcule las fechas y guarde .mpp nativo." font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<title>Horizun MS Project MCP</title>
+<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#64748b"/></marker></defs>
+<rect width="900" height="400" rx="14" fill="#0b1320"/>
+<text x="40" y="52" font-size="21" font-weight="700" fill="#4ade80">Horizun MS Project MCP</text>
+<text x="40" y="76" font-size="13" fill="#94a3b8">Preguntas por el cronograma. El servidor responde desde el archivo y relee cada cambio.</text>
+<rect x="40" y="150" width="180" height="104" rx="10" fill="#111c2e" stroke="#2b3b55"/>
+<text x="130" y="190" text-anchor="middle" font-size="15" font-weight="600" fill="#f1f5f9">Claude, ChatGPT</text>
+<text x="130" y="211" text-anchor="middle" font-size="15" font-weight="600" fill="#f1f5f9">o Codex</text>
+<text x="130" y="235" text-anchor="middle" font-size="12.5" fill="#94a3b8">con tus palabras</text>
+<line x1="228" y1="202" x2="290" y2="202" stroke="#64748b" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="300" y="150" width="210" height="104" rx="10" fill="#0b1320" stroke="#4ade80" stroke-width="2"/>
+<text x="405" y="190" text-anchor="middle" font-size="15.5" font-weight="700" fill="#4ade80">Horizun MS Project MCP</text>
+<text x="405" y="213" text-anchor="middle" font-size="12.5" fill="#cbd5e1">27 herramientas · ensayo</text>
+<text x="405" y="232" text-anchor="middle" font-size="12.5" fill="#cbd5e1">relectura tras escribir</text>
+<path d="M518 190 C548 190 548 130 580 130" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M518 214 C548 214 548 290 580 290" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="588" y="86" width="276" height="92" rx="10" fill="#111c2e" stroke="#2b3b55"/>
+<text x="606" y="116" font-size="14.5" font-weight="600" fill="#f1f5f9">Archivos de cronograma</text>
+<text x="606" y="139" font-size="12.5" fill="#94a3b8">.mpp, .xml MSPDI, .xer de Primavera:</text>
+<text x="606" y="157" font-size="12.5" fill="#94a3b8">lee, audita y analiza en cualquier SO</text>
+<rect x="588" y="246" width="276" height="92" rx="10" fill="#111c2e" stroke="#2b3b55"/>
+<text x="606" y="276" font-size="14.5" font-weight="600" fill="#f1f5f9">Con Microsoft Project instalado</text>
+<text x="606" y="299" font-size="12.5" fill="#94a3b8">el propio Project calcula las fechas</text>
+<text x="606" y="317" font-size="12.5" fill="#94a3b8">y guarda .mpp nativo</text>
+<text x="40" y="374" font-size="12.5" fill="#64748b">Ruta crítica, revisión DCMA de 14 puntos, valor ganado, riesgo, opciones de recuperación y puente BIM para 4D.</text>
+</svg>
