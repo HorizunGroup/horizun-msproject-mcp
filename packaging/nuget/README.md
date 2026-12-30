@@ -42,7 +42,7 @@ To update: `dotnet tool update -g HorizunMsProjectMcp`.
 
 | | |
 |---|---|
-| Operating system | Windows, macOS or Linux. |
+| Operating system | Windows or Linux. On Linux, also install `libfontconfig1`; opening a `.mpp` needs it. |
 | Runtime | .NET 8 SDK. No Java. |
 | Microsoft Project | Optional. Without it, reading, analysis, DCMA and earned value use the dates already in the file, and a built-in engine can reschedule when you ask. With Project desktop installed on Windows, Project itself calculates the dates and the server can save native `.mpp`. |
 | Formats | Read: `.mpp`, `.mpt`, `.mpx`, MSPDI `.xml`, Primavera `.xer` and PMXML, Asta, GNOME Planner, GanttProject and others, through [MPXJ](https://www.mpxj.org/). Write: MSPDI `.xml`, `.mpx`, `.xer`, PMXML, JSON, CSV, and `.mpp` when Project is installed. |

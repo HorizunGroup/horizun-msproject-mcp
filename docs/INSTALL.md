@@ -21,7 +21,9 @@ You can keep using Project while the server works. Project only runs one copy at
 time, so the server works inside yours: it never hides your window, never recalculates
 or closes your documents, and only touches a temporary copy it opens itself.
 
-Windows, macOS and Linux all work for reading, analysis and the built-in engine.
+Windows and Linux both work for reading, analysis and the built-in engine. On Linux, also install
+`libfontconfig1` (Debian and Ubuntu: `sudo apt install libfontconfig1`); without it the server exits
+when it opens a `.mpp`. macOS has not been tested.
 Microsoft Project exists only on Windows, so its dates and writing a native `.mpp`
 are Windows-only.
 
