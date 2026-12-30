@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- On Linux without the fontconfig library, opening a `.mpp` ended the server. It now refuses the file and says
+  which package to install (`libfontconfig1` on Debian and Ubuntu).
+
 ## [1.6.4] - 2026-12-08
 
 ### Fixed

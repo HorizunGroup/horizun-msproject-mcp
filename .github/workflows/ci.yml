@@ -140,6 +140,12 @@ jobs:
       - name: Environment and capabilities
         run: python tools/smoke-test.py
 
+      - name: A .mpp opens on Linux, or is refused with the package to install
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq libfontconfig1
+          python tools/linux-mpp-test.py
+          python tools/linux-mpp-test.py --image mcr.microsoft.com/dotnet/runtime:8.0
+
       - name: All tools, end to end
         run: python tools/acceptance-test.py
 

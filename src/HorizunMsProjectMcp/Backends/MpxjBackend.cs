@@ -16,6 +16,7 @@ public static class MpxjBackend
     public static ProjectFile Read(string path)
     {
         Guard.ExistingFile(path, "path");
+        RequireFontconfigForMpp(path);
 
         try
         {
@@ -36,6 +37,44 @@ public static class MpxjBackend
         catch (Exception ex)
         {
             throw new McpToolException($"Failed to read '{path}': {ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// Refuses a .mpp on a Linux machine without fontconfig, which would otherwise end the server.
+    /// </summary>
+    /// <remarks>
+    /// Reading a .mpp makes IKVM load libawt_headless.so, which needs libfontconfig.so.1. When that is
+    /// missing, IKVM closes a library handle it never got and the process dies with a segmentation fault,
+    /// which no catch can stop. Seen with IKVM 8.15.0 and 8.16.4. The file is recognised by its content
+    /// (an OLE compound file), so a renamed .mpp is caught too.
+    /// </remarks>
+    private static void RequireFontconfigForMpp(string path)
+    {
+        if (!OperatingSystem.IsLinux() || !IsCompoundFile(path)
+            || System.Runtime.InteropServices.NativeLibrary.TryLoad("libfontconfig.so.1", out _))
+        {
+            return;
+        }
+
+        throw new McpToolException(
+            $"'{path}' was not opened: on Linux, reading a .mpp needs the fontconfig library " +
+            "(libfontconfig.so.1), and this machine does not have it. Install it and try again; on Debian " +
+            "and Ubuntu: sudo apt install libfontconfig1. A .xml or .xer schedule opens without it.");
+    }
+
+    private static bool IsCompoundFile(string path)
+    {
+        ReadOnlySpan<byte> signature = [0xD0, 0xCF, 0x11, 0xE0];
+        Span<byte> head = stackalloc byte[4];
+        try
+        {
+            using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            return file.ReadAtLeast(head, head.Length, throwOnEndOfStream: false) == head.Length && head.SequenceEqual(signature);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return false; // the reader reports it
         }
     }
 
