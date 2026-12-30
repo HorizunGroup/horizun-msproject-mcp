@@ -103,6 +103,15 @@ jobs:
         with:
           dotnet-version: '8.0.x'
 
+      # The runner also carries newer SDKs and `dotnet` picks the newest one. On Linux the .NET 11 SDK
+      # kills the IKVM translation (MSB4217, "Task host node exited prematurely"): its MSBuild no longer
+      # loads libstdc++, which IKVM's libsunec.so needs without declaring it (ikvmnet/ikvm#785).
+      # Only building is affected; the published package already carries the translated assemblies.
+      - name: Build with the .NET 8 SDK, not the newest one on the runner
+        run: |
+          dotnet new globaljson --sdk-version 8.0.100 --roll-forward latestFeature
+          dotnet --version
+
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
