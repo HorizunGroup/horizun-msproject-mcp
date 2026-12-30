@@ -25,6 +25,14 @@ Windows, macOS and Linux all work for reading, analysis and the built-in engine.
 Microsoft Project exists only on Windows, so its dates and writing a native `.mpp`
 are Windows-only.
 
+**On Linux, install fontconfig too.** Reading a `.mpp` loads a graphics library that needs it, and
+without it the server exits as soon as it opens one. `.xml` and `.xer` files do not need it. Desktop
+distributions usually have it; minimal servers and containers may not. On Debian and Ubuntu:
+
+```bash
+sudo apt install libfontconfig1
+```
+
 ## Which client needs what
 
 | Client | How it connects | Needs the tool installed first |
