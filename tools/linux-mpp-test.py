@@ -126,7 +126,8 @@ def main() -> int:
             if image and name not in ("plain.xer", "project.xml"):
                 check(f"{name} is refused with the package to install", not ok and "libfontconfig1" in text, text[:160])
             else:
-                check(f"{name} opens", ok, "" if ok else text[:160])
+                check(f"{name} opens with its tasks", ok and json.loads(text)["tasks"] > 0 or ok and name == "colour.pmxml",
+                      "" if ok else text[:160])
         ok, text = call("project_health")
         check("the server is still answering", ok, "" if ok else text)
     finally:

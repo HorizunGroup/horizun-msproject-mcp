@@ -59,8 +59,8 @@ public static class MpxjBackend
         }
 
         throw new McpToolException(
-            $"'{path}' was not opened: on Linux, reading this file needs the fontconfig library " +
-            "(libfontconfig.so.1), and this machine does not have it. Install it and try again; on Debian " +
+            $"'{path}' was not opened: on Linux, reading this kind of file may need the fontconfig library " +
+            "(libfontconfig.so.1), and without it the server could crash. This machine does not have it. Install it and try again; on Debian " +
             "and Ubuntu: sudo apt install libfontconfig1. Microsoft Project XML opens without it.");
     }
 
@@ -71,11 +71,11 @@ public static class MpxjBackend
         {
             using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
             using var reader = new StreamReader(file);
-            var buffer = new char[4096];
+            var buffer = new char[512]; // what MPXJ itself looks at to recognise a file
             var head = new string(buffer, 0, reader.ReadBlock(buffer, 0, buffer.Length)).TrimStart();
             if (head.StartsWith('<'))
             {
-                return head.Contains("http://schemas.microsoft.com/project", StringComparison.Ordinal);
+                return head.Contains("xmlns=\"http://schemas.microsoft.com/project", StringComparison.Ordinal);
             }
 
             if (head.StartsWith("MPX", StringComparison.Ordinal))
@@ -99,7 +99,7 @@ public static class MpxjBackend
                     colours = Enumerable.Range(1, cells.Length - 1)
                         .Where(i => cells[i].Contains("color", StringComparison.OrdinalIgnoreCase)).ToList();
                 }
-                else if (cells[0] == "%R" && colours.Any(i => i < cells.Length && !string.IsNullOrWhiteSpace(cells[i])))
+                else if (cells[0] == "%R" && colours.Any(i => i < cells.Length && cells[i].Length > 0))
                 {
                     return false;
                 }
