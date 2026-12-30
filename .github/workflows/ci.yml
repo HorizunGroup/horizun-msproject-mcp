@@ -141,6 +141,7 @@ jobs:
         run: python tools/smoke-test.py
 
       - name: A .mpp opens on Linux, or is refused with the package to install
+        timeout-minutes: 8
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq libfontconfig1
           python tools/linux-mpp-test.py

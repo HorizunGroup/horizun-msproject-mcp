@@ -8,8 +8,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
-- On Linux without the fontconfig library, opening a `.mpp` ended the server. It now refuses the file and says
-  which package to install (`libfontconfig1` on Debian and Ubuntu).
+- On Linux without the fontconfig library, opening a `.mpp`, or a Primavera file whose activity codes have colours,
+  ended the server. It now refuses the file and says which package to install (`libfontconfig1` on Debian and
+  Ubuntu). Microsoft Project XML, MPX and `.xer` files without colours still open without it.
 
 ## [1.6.4] - 2026-12-08
 
