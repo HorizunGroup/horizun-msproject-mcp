@@ -249,8 +249,8 @@ python tools/project-engine-test.py  # 29 chequeos, Microsoft Project como motor
 Linux. Con Microsoft Project instalado, las suites corren con Project calculando las fechas, y
 `project-engine-test.py` compara el servidor contra Project haciendo lo mismo a mano — fechas, avance
 y resúmenes, tarea por tarea — y verifica que un Project que tengas abierto quede exactamente como
-estaba. El trabajo de Linux corre en una máquina sin JVM y sin Microsoft Project; no abre ningún
-`.mpp`, que en Linux por ahora cierra el servidor.
+estaba. El trabajo de Linux corre en una máquina sin JVM y sin Microsoft Project; para abrir un
+`.mpp` en Linux también hace falta `libfontconfig1`.
 
 La suite de robustez es la que importa para confiar en esto con un cliente real: cuarenta
 escrituras en vuelo a la vez sobre el mismo documento, rutas hostiles, tamaños de página absurdos,

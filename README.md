@@ -1,10 +1,10 @@
 # Horizun MS Project MCP: an MCP server that lets an AI agent read, audit and update Microsoft Project schedules
 
-**Horizun MS Project MCP** is an open-source Model Context Protocol (MCP) server for **Microsoft Project** schedules. It lets an AI agent in Claude, ChatGPT or Codex read, audit and update a `.mpp`, an MSPDI `.xml` or a Primavera `.xer`: critical path, DCMA 14-point check, earned value and what-if dates. Made for construction and engineering planners by Horizun Group (Miami, USA). MIT licence. Runs on Windows; on Linux, with XML and XER schedules.
+**Horizun MS Project MCP** is an open-source Model Context Protocol (MCP) server for **Microsoft Project** schedules. It lets an AI agent in Claude, ChatGPT or Codex read, audit and update a `.mpp`, an MSPDI `.xml` or a Primavera `.xer`: critical path, DCMA 14-point check, earned value and what-if dates. Made for construction and engineering planners by Horizun Group (Miami, USA). MIT licence. Runs on Windows and Linux.
 
 ![Horizun MS Project MCP connects Claude, ChatGPT or Codex to schedule files and to Microsoft Project](docs/img/how-it-works.svg)
 
-**v1.6.4** · 27 tools · Windows · Claude Desktop, Claude Code, Codex and ChatGPT · December 2026 · *[Español](README.es.md)*
+**v1.6.4** · 27 tools · Windows and Linux · Claude Desktop, Claude Code, Codex and ChatGPT · December 2026 · *[Español](README.es.md)*
 
 **[Download](https://github.com/HorizunGroup/horizun-msproject-mcp/releases/latest)** · [Install guide](docs/INSTALL.md) · [Reference](docs/REFERENCE.md) · [Pro edition](https://horizunhub.com/en/apps/horizun-msproject-mcp-pro/?utm_source=github&utm_medium=readme&utm_campaign=horizun-msproject-mcp)
 
@@ -54,7 +54,7 @@ As of December 2026:
 
 | | |
 |---|---|
-| Operating system | Windows. On Linux, XML and Primavera XER schedules (`.mpp` not yet) |
+| Operating system | Windows or Linux. On Linux, also install `libfontconfig1` (Debian and Ubuntu: `sudo apt install libfontconfig1`); opening a `.mpp` needs it |
 | Runtime | .NET 8 SDK. No Java |
 | Microsoft Project | Optional. With Project desktop installed on Windows, Project itself calculates the dates and the server saves native `.mpp` |
 | Reads | `.mpp`, `.mpt`, `.mpx`, MSPDI `.xml`, Primavera `.xer` and `.pmxml`, Asta `.pp`, Planner, GanttProject |
@@ -106,7 +106,7 @@ Yes, with an MCP server. Horizun MS Project MCP opens `.mpp`, `.mpt`, MSPDI `.xm
 
 ### Do I need Microsoft Project installed?
 
-No. Without Project, reading, analysis, the DCMA check and earned value use the dates already in the file. On Linux that works with XML and XER schedules, not yet with `.mpp`. With Project desktop installed on Windows, Project itself calculates the dates after each change and the server can save a native `.mpp`. No Project licence is needed to audit a schedule.
+No. Without Project, reading, analysis, the DCMA check and earned value use the dates already in the file. That works on Windows and on Linux. With Project desktop installed on Windows, Project itself calculates the dates after each change and the server can save a native `.mpp`. No Project licence is needed to audit a schedule.
 
 ### Can an AI run a DCMA 14-point check on my schedule?
 

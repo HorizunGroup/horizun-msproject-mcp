@@ -283,8 +283,8 @@ python tools/project-engine-test.py  # 29 checks, Microsoft Project as the engin
 Linux. With Microsoft Project installed the suites run with Project calculating the dates, and
 `project-engine-test.py` compares the server against Project doing the same thing by hand — dates,
 progress and summaries, task by task — and checks that a Project you have open is left exactly as it
-was. The Linux job runs on a machine with no JVM and no Microsoft Project; it does not open a
-`.mpp`, which on Linux closes the server for now.
+was. The Linux job runs on a machine with no JVM and no Microsoft Project; opening a
+`.mpp` on Linux also needs `libfontconfig1`.
 
 The acceptance suite builds a construction schedule from nothing and asserts the contracts above:
 that a dry run commits nothing, that a cycle is refused before it is applied, that a write to an
