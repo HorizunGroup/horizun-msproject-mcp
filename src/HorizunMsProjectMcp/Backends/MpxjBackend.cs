@@ -16,6 +16,7 @@ public static class MpxjBackend
     public static ProjectFile Read(string path)
     {
         Guard.ExistingFile(path, "path");
+        RequireFontconfig(path);
 
         try
         {
@@ -36,6 +37,79 @@ public static class MpxjBackend
         catch (Exception ex)
         {
             throw new McpToolException($"Failed to read '{path}': {ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// On Linux without fontconfig, refuses the files whose reading would end the server.
+    /// </summary>
+    /// <remarks>
+    /// MPXJ reads a colour as a java.awt.Color, and that makes IKVM load libawt_headless.so, which needs
+    /// libfontconfig.so.1. When it is missing, IKVM closes a library handle it never got and the process dies
+    /// with a segmentation fault, which no catch can stop (IKVM 8.15.0 and 8.16.4). A .mpp always has colours; a
+    /// .xer, a .pmxml or a .zip holding any of them may. So only the content known to be safe goes through.
+    /// </remarks>
+    private static void RequireFontconfig(string path)
+    {
+        if (!OperatingSystem.IsLinux()
+            || System.Runtime.InteropServices.NativeLibrary.TryLoad("libfontconfig.so.1", out _)
+            || ReadsWithoutColours(path))
+        {
+            return;
+        }
+
+        throw new McpToolException(
+            $"'{path}' was not opened: on Linux, reading this kind of file may need the fontconfig library " +
+            "(libfontconfig.so.1), and without it the server could crash. This machine does not have it. Install it and try again; on Debian " +
+            "and Ubuntu: sudo apt install libfontconfig1. Microsoft Project XML opens without it.");
+    }
+
+    /// <summary>True for Microsoft Project XML, MPX, and a .xer in which no colour has a value.</summary>
+    private static bool ReadsWithoutColours(string path)
+    {
+        try
+        {
+            using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            using var reader = new StreamReader(file);
+            var buffer = new char[512]; // what MPXJ itself looks at to recognise a file
+            var head = new string(buffer, 0, reader.ReadBlock(buffer, 0, buffer.Length)).TrimStart();
+            if (head.StartsWith('<'))
+            {
+                return head.Contains("xmlns=\"http://schemas.microsoft.com/project", StringComparison.Ordinal);
+            }
+
+            if (head.StartsWith("MPX", StringComparison.Ordinal))
+            {
+                return true;
+            }
+
+            if (!head.StartsWith("ERMHDR", StringComparison.Ordinal))
+            {
+                return false;
+            }
+
+            file.Position = 0;
+            reader.DiscardBufferedData();
+            var colours = new List<int>();
+            while (reader.ReadLine() is { } line)
+            {
+                var cells = line.Split('\t');
+                if (cells[0] == "%F")
+                {
+                    colours = Enumerable.Range(1, cells.Length - 1)
+                        .Where(i => cells[i].Contains("color", StringComparison.OrdinalIgnoreCase)).ToList();
+                }
+                else if (cells[0] == "%R" && colours.Any(i => i < cells.Length && cells[i].Length > 0))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return true; // the reader fails on it too, and says why
         }
     }
 
